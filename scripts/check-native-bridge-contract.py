@@ -22,6 +22,7 @@ required = {
     "ScreenshotUtils": {"SCREENSHOT_DETECTION_EVENT"},
     "RNTextInputMask": {"mask", "unmask", "setMask"},
     "RNGetRandomValues": {"getRandomBase64"},
+    "RNQrGenerator": {"generate", "detect"},
 }
 errors = []
 for module, methods in required.items():
