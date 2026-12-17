@@ -1,0 +1,81 @@
+name: iOS 12 legacy React Native build spike
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/legacy-shell-spike.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-shell:
+    runs-on: macos-13
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 14.3.1
+        run: |
+          if [ -d /Applications/Xcode_14.3.1.app ]; then
+            sudo xcode-select -s /Applications/Xcode_14.3.1.app/Contents/Developer
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Set up Node 16
+        uses: actions/setup-node@v4
+        with:
+          node-version: 16
+          cache: npm
+
+      - name: Generate React Native 0.63.4 shell
+        run: |
+          npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
+          cd AppStartLegacy
+          npm install --legacy-peer-deps
+          ruby -0pi -e "gsub(/platform :ios, ['\"]10\.0['\"]/, \"platform :ios, '12.0'\")" ios/Podfile
+          ruby -0pi -e "gsub(/^.*use_flipper!.*\n/, '')" ios/Podfile
+          ruby -0pi -e "gsub(/^.*FlipperConfiguration.*\n/, '')" ios/Podfile
+          cd ios
+          pod install --repo-update
+          cd ..
+          npx react-native --version
+
+      - name: Build arm64 iOS app without signing
+        run: |
+          cd AppStartLegacy/ios
+          xcodebuild \
+            -workspace AppStartLegacy.xcworkspace \
+            -scheme AppStartLegacy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../derived \
+            ARCHS=arm64 \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee ../build.log
+
+      - name: Inspect built binary
+        run: |
+          APP="$(find AppStartLegacy/derived/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$APP"
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          file "$APP/$EXEC" | tee AppStartLegacy/binary-type.txt
+          xcrun vtool -show-build "$APP/$EXEC" | tee AppStartLegacy/build-version.txt
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" | tee AppStartLegacy/minimum-os.txt
+
+      - name: Upload legacy shell build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-ios12-legacy-shell-spike
+          path: |
+            AppStartLegacy/build.log
+            AppStartLegacy/binary-type.txt
+            AppStartLegacy/build-version.txt
+            AppStartLegacy/minimum-os.txt
+            AppStartLegacy/derived/Build/Products/Release-iphoneos/*.app
+          if-no-files-found: error
+          retention-days: 14
