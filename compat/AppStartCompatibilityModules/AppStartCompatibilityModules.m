@@ -185,7 +185,7 @@ RCT_REMAP_METHOD(clearInitialLink, clearInitialLinkWithResolver:(RCTPromiseResol
 @end
 @implementation ASAppUtils
 RCT_EXPORT_MODULE(AppUtils)
-+ (BOOL)requiresMainQueueSetup { return NO; }
++ (BOOL)requiresMainQueueSetup { return YES; }
 RCT_EXPORT_METHOD(res) {
   // AppStart calls this to reload the React Native runtime.
   [self.bridge reload];
@@ -194,7 +194,35 @@ RCT_REMAP_METHOD(check, checkBundleId:(id)bundleId lsa:(id)lsa dw:(id)dw oaw:(id
   resolve(@NO);
 }
 RCT_REMAP_METHOD(shareTextFile, shareTextFile:(id)fileName htmlReport:(id)htmlReport resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve(@NO);
+  NSString *name = [fileName isKindOfClass:[NSString class]] ? [fileName lastPathComponent] : @"AppStart-Report.html";
+  if (name.length == 0) name = @"AppStart-Report.html";
+  if (name.pathExtension.length == 0) name = [name stringByAppendingPathExtension:@"html"];
+  NSString *html = [htmlReport isKindOfClass:[NSString class]] ? htmlReport : @"";
+  NSURL *fileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name]];
+  NSError *writeError = nil;
+  if (![html writeToURL:fileURL atomically:YES encoding:NSUTF8StringEncoding error:&writeError]) {
+    reject(@"share_file_write_failed", writeError.localizedDescription ?: @"Could not write report file", writeError);
+    return;
+  }
+  dispatch_async(dispatch_get_main_queue(), ^{
+    UIViewController *presenter = UIApplication.sharedApplication.keyWindow.rootViewController;
+    while (presenter.presentedViewController != nil) presenter = presenter.presentedViewController;
+    if (presenter == nil) {
+      reject(@"share_presenter_missing", @"No view controller is available to present the share sheet", nil);
+      return;
+    }
+    UIActivityViewController *activity = [[UIActivityViewController alloc] initWithActivityItems:@[fileURL] applicationActivities:nil];
+    UIPopoverPresentationController *popover = activity.popoverPresentationController;
+    if (popover != nil) {
+      popover.sourceView = presenter.view;
+      popover.sourceRect = CGRectMake(CGRectGetMidX(presenter.view.bounds), CGRectGetMidY(presenter.view.bounds), 1, 1);
+    }
+    activity.completionWithItemsHandler = ^(UIActivityType activityType, BOOL completed, NSArray *returnedItems, NSError *activityError) {
+      if (activityError != nil) reject(@"share_sheet_failed", activityError.localizedDescription, activityError);
+      else resolve(@(completed));
+    };
+    [presenter presentViewController:activity animated:YES completion:nil];
+  });
 }
 @end
 
