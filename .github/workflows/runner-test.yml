@@ -2,8 +2,6 @@ name: Runner test
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 jobs:
   runner-test:
