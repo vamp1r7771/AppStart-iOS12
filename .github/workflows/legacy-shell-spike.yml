@@ -65,7 +65,9 @@ jobs:
           PY
           ruby -c ios/Podfile
           cd ios
-          pod install --repo-update
+          # RN 0.63.4's glog script defaults to armv7 when CURRENT_ARCH is unset.
+          # Xcode 26 no longer supports that legacy target; force the iPhone 5s-compatible arm64 build.
+          CURRENT_ARCH=arm64 pod install --repo-update
           cd ..
           npx react-native --version
 
