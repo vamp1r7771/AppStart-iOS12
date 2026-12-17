@@ -12,11 +12,18 @@ function walk(dir) {
   }
 }
 walk(root);
-let failed = 0;
-let recoveredErrors = 0;\nlet normalizedFragments = 0;
+
+let fatal = 0;
+let recoveredErrors = 0;
+let normalizedFragments = 0;
 const report = [];
 for (const file of files) {
-  let source = fs.readFileSync(file, "utf8");\n  const matches = source.match(/<\\s+key=\\{/g);\n  if (matches) { normalizedFragments += matches.length; source = source.replace(/<\\s+key=\\{/g, "<>"); }
+  let source = fs.readFileSync(file, "utf8");
+  const matches = source.match(/<\\s+key=\\{/g);
+  if (matches) {
+    normalizedFragments += matches.length;
+    source = source.replace(/<\\s+key=\\{/g, "<>");
+  }
   try {
     const ast = parser.parse(source, {
       sourceType: "unambiguous",
@@ -26,20 +33,19 @@ for (const file of files) {
       plugins: ["jsx", "decorators-legacy", "classProperties", "optionalChaining", "nullishCoalescingOperator", "dynamicImport", "topLevelAwait"]
     });
     const errors = ast.errors || [];
-    if (errors.length) {
-      recoveredErrors += errors.length;
-      report.push(...errors.map(e => file + ":" + e.loc?.line + ":" + e.loc?.column + ": " + e.message));
-    }
+    recoveredErrors += errors.length;
+    report.push(...errors.map(e => file + ":" + e.loc?.line + ":" + e.loc?.column + ": " + e.message));
   } catch (e) {
-    failed++;
+    fatal++;
     report.push(file + ": FATAL PARSE: " + e.message);
   }
 }
-fs.writeFileSync("output/js-parse-report.txt", report.join("\n") + "\n");
+fs.writeFileSync("output/js-parse-report.txt", report.join("\n") + (report.length ? "\n" : ""));
 fs.writeFileSync("output/js-parse-summary.txt", [
   "Files parsed: " + files.length,
-  "Fatal parse failures: " + failed,
-  "Recoverable parser errors: " + recoveredErrors,\n  "Decompiler JSX fragment normalizations: " + normalizedFragments
+  "Fatal parse failures: " + fatal,
+  "Recoverable parser errors: " + recoveredErrors,
+  "Decompiler JSX fragment normalizations: " + normalizedFragments
 ].join("\n") + "\n");
 console.log(fs.readFileSync("output/js-parse-summary.txt", "utf8"));
-if (failed > 0) process.exitCode = 1;
+if (fatal > 0) process.exitCode = 1;
