@@ -9,10 +9,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: appstart-ios12-legacy-shell
-  cancel-in-progress: true
-
 jobs:
   legacy-shell:
     name: Legacy shell (${{ matrix.runner }})
@@ -26,6 +22,9 @@ jobs:
           - macos-15-intel
           - macos-26-intel
     runs-on: ${{ matrix.runner }}
+    concurrency:
+      group: appstart-ios12-legacy-shell-${{ matrix.runner }}
+      cancel-in-progress: false
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
