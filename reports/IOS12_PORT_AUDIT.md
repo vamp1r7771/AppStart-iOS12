@@ -52,12 +52,12 @@ Native view managers also include RNCMaskedView, RNSpinkit, BVLinearGradient, RC
 7. Audit the resulting Mach-O for strong imports of unavailable frameworks, then package and test on a real iPhone 5s.
 
 ## Status
-- [x] IPA and Mach-O inventory
+- [x] Legacy React Native 0.63.4 shell successfully compiled for arm64 with iOS 12.0 deployment target in GitHub Actions run 50127817084. This validates the toolchain/shell only; the AppStart JS and native bridge are not integrated.\n- [x] Entry-point dependency graph generated in run 50130500493 (3,452 extracted modules; 15,284 dependency edges).\n- [x] Startup-path findings documented in `reports/ENTRY_POINT_FINDINGS.md`.\n- [x] IPA and Mach-O inventory
 - [x] HBC 96 identification
 - [x] JS decompilation
 - [x] 3,452 Metro modules extracted
 - [x] Initial native bridge inventory
-- [ ] Legacy React Native shell
+- [x] Legacy React Native shell (RN 0.63.4, arm64, deployment target iOS 12.0; build-only validation)
 - [ ] Native bridge replacements
 - [ ] iOS 12 arm64 build
 - [ ] IPA installation and device test
