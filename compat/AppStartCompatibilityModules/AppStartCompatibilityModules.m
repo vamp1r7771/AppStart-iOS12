@@ -223,3 +223,48 @@ RCT_REMAP_METHOD(check, checkWithResolver:(RCTPromiseResolveBlock)resolve reject
   resolve(@NO);
 }
 @end
+
+
+// Small platform bridges recovered directly from AppStart's JS call sites.
+// These use only APIs available on iOS 12.
+@interface ASClipboardUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASClipboardUtils
+RCT_EXPORT_MODULE(ClipboardUtils)
++ (BOOL)requiresMainQueueSetup { return YES; }
+RCT_EXPORT_METHOD(setString:(NSString *)value) {
+  [UIPasteboard generalPasteboard].string = [value isKindOfClass:[NSString class]] ? value : @"";
+}
+RCT_REMAP_METHOD(getString, getStringWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([UIPasteboard generalPasteboard].string ?: @"");
+}
+@end
+
+@interface ASRNI18n : NSObject <RCTBridgeModule>
+@end
+@implementation ASRNI18n
+RCT_EXPORT_MODULE(RNI18n)
++ (BOOL)requiresMainQueueSetup { return NO; }
+- (NSDictionary *)constantsToExport {
+  NSArray<NSString *> *languages = [NSLocale preferredLanguages] ?: @[];
+  return @{ @"languages": languages };
+}
+RCT_REMAP_METHOD(getLanguages, getLanguagesWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([NSLocale preferredLanguages] ?: @[]);
+}
+@end
+
+@interface ASRNVersionNumber : NSObject <RCTBridgeModule>
+@end
+@implementation ASRNVersionNumber
+RCT_EXPORT_MODULE(RNVersionNumber)
++ (BOOL)requiresMainQueueSetup { return NO; }
+- (NSDictionary *)constantsToExport {
+  NSDictionary *info = [[NSBundle mainBundle] infoDictionary] ?: @{};
+  return @{
+    @"appVersion": info[@"CFBundleShortVersionString"] ?: @"",
+    @"buildVersion": info[@"CFBundleVersion"] ?: @"",
+    @"bundleIdentifier": [[NSBundle mainBundle] bundleIdentifier] ?: @""
+  };
+}
+@end
