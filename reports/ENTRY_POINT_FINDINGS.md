@@ -57,3 +57,17 @@ Important limitations:
 - VPN interface-name detection is heuristic and may miss certain VPN implementations.
 - Navigation and splash methods currently do not reproduce the original native UI transitions.
 - The bridge pod must compile and link in the macOS CI build before any of these modules can be considered build-validated.
+
+
+## Additional boot-path blockers confirmed from recovered modules
+
+The first registered root also evaluates the initial loader dependency:
+- Module `1274` imports `InitialLoader` (module `3443`).
+- Module `3443` imports and renders `LottieView`.
+- The recovered Lottie wrapper (module `3447`) uses `codegenNativeComponent` for the native view name `LottieAnimationView` and `codegenNativeCommands` for play/reset/pause/resume.
+
+The RN 0.63.4 shell does not provide the modern Codegen surface expected by this wrapper. The initial loader therefore needs a legacy-compatible Lottie implementation: either an older `lottie-react-native` package/native manager that registers `LottieAnimationView`, or a small replacement view manager and JS wrapper using the legacy `requireNativeComponent` / `UIManager.dispatchViewManagerCommand` APIs. The app's splash loader is on the root path, so this cannot be deferred as an optional screen.
+
+The recovered root component module `1275` also imports screenshot detection and clipboard helpers (modules `2698` and `2653`). The compatibility pod now registers `ScreenshotUtils` and `ClipboardUtils`. Module `1938` (text input mask) throws during evaluation if `NativeModules.RNTextInputMask` is absent; a limited fallback bridge is now registered, but it does not yet provide live caret-aware formatting while typing.
+
+These are static module/call-site findings. They identify required compatibility work; they do not demonstrate a successful integrated launch.
