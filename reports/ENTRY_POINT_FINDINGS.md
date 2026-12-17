@@ -77,3 +77,8 @@ The entry module also imports the random-values helper (module `1062`), whose na
 The root component's first two dependency levels also include the `DeviceInfo` package (module `1139`). Its native wrapper (module `1142`) throws immediately if `NativeModules.RNDeviceInfo` is absent. The legacy shell now installs `react-native-device-info` 8.7.0; its podspec declares iOS 9.0 and provides the expected `RNDeviceInfo` native module. The recovered JS is newer than that native package, so newer device-info methods still need call-site validation before being considered fully supported.
 
 The first app component also imports the modern screens stack (`RNSModalScreen`, `RNSScreenStack`) and safe-area context. The shell now includes legacy Paper-compatible `react-native-screens` 2.18.1 (documented for RN 0.60+) and `react-native-safe-area-context` 3.4.1, so the native view managers are present in the compatibility build. The recovered JS uses a newer screens API and still needs a source adapter before it can be run unchanged against these older packages.
+
+
+## Legacy Lottie Paper adapter
+
+The recovered Lottie wrapper in module `3447` registers `LottieAnimationView` through the newer NativeComponentRegistry path. The compatibility patcher `scripts/patch-legacy-lottie-component.py` switches that registration to the already-imported `codegenNativeComponent` helper, which resolves through the legacy `requireNativeComponent` path. The existing play/reset/pause/resume command exports are retained. This is a source-level adapter; it still requires the matching native Lottie 4.0.3 / lottie-ios 3.2.3 pods and a successful device build to verify runtime behavior.
