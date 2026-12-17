@@ -192,7 +192,46 @@ RCT_EXPORT_METHOD(res) {
   [self.bridge reload];
 }
 RCT_REMAP_METHOD(check, checkBundleId:(id)bundleId lsa:(id)lsa dw:(id)dw oaw:(id)oaw resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve(@NO);
+  if (![bundleId isKindOfClass:[NSString class]] || [(NSString *)bundleId length] == 0) {
+    resolve(@NO);
+    return;
+  }
+
+  // AppStart uses this bridge to open an installed offer/session app by bundle
+  // identifier. UIApplication has no public bundle-ID launch API, so use the
+  // LaunchServices workspace entry point dynamically. This keeps the pod
+  // buildable with the public iOS 12 SDK and safely fails if unavailable.
+  dispatch_async(dispatch_get_main_queue(), ^{
+    Class workspaceClass = NSClassFromString(@"LSApplicationWorkspace");
+    SEL defaultWorkspaceSelector = NSSelectorFromString(@"defaultWorkspace");
+    if (workspaceClass == Nil || ![workspaceClass respondsToSelector:defaultWorkspaceSelector]) {
+      resolve(@NO);
+      return;
+    }
+
+    id workspace = ((id (*)(id, SEL))[workspaceClass methodForSelector:defaultWorkspaceSelector])(workspaceClass, defaultWorkspaceSelector);
+    if (workspace == nil) {
+      resolve(@NO);
+      return;
+    }
+
+    SEL proxySelector = NSSelectorFromString(@"applicationProxyForIdentifier:");
+    if ([workspace respondsToSelector:proxySelector]) {
+      id proxy = ((id (*)(id, SEL, id))[workspace methodForSelector:proxySelector])(workspace, proxySelector, bundleId);
+      if (proxy == nil) {
+        resolve(@NO);
+        return;
+      }
+    }
+
+    SEL openSelector = NSSelectorFromString(@"openApplicationWithBundleID:");
+    if (![workspace respondsToSelector:openSelector]) {
+      resolve(@NO);
+      return;
+    }
+    BOOL opened = ((BOOL (*)(id, SEL, id))[workspace methodForSelector:openSelector])(workspace, openSelector, bundleId);
+    resolve(@(opened));
+  });
 }
 RCT_REMAP_METHOD(shareTextFile, shareTextFile:(id)fileName htmlReport:(id)htmlReport resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   NSString *name = [fileName isKindOfClass:[NSString class]] ? [fileName lastPathComponent] : @"AppStart-Report.html";
