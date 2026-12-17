@@ -5,6 +5,7 @@
 #import <WebKit/WebKit.h>
 #import <SystemConfiguration/SystemConfiguration.h>
 #import <AdSupport/AdSupport.h>
+#import <Security/Security.h>
 #import <ifaddrs.h>
 #import <net/if.h>
 
@@ -365,5 +366,28 @@ RCT_REMAP_METHOD(unmask, unmaskWithFormat:(NSString *)format inputValue:(NSStrin
 RCT_EXPORT_METHOD(setMask:(nonnull NSNumber *)reactNode mask:(NSString *)format options:(NSDictionary *)options) {
   // TextInput remains usable; native live-formatting/caret management is not
   // emulated here. The JS wrapper still uses mask/unmask for initial values.
+}
+@end
+
+
+// Cryptographically secure random bytes required by AppStart's crypto polyfill.
+@interface ASRNGetRandomValues : NSObject <RCTBridgeModule>
+@end
+@implementation ASRNGetRandomValues
+RCT_EXPORT_MODULE(RNGetRandomValues)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(getRandomBase64:(nonnull NSNumber *)byteLength) {
+  long long requested = [byteLength longLongValue];
+  if (requested < 0 || requested > 65536) {
+    return @""; // Match the JS polyfill's maximum request size.
+  }
+  NSUInteger length = (NSUInteger)requested;
+  NSMutableData *data = [NSMutableData dataWithLength:length];
+  if (length == 0) return @"";
+  int status = SecRandomCopyBytes(kSecRandomDefault, length, data.mutableBytes);
+  if (status != errSecSuccess) {
+    return @""; // The JS decoder will fail rather than receiving predictable bytes.
+  }
+  return [data base64EncodedStringWithOptions:0];
 }
 @end
