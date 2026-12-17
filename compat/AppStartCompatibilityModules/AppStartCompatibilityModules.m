@@ -9,6 +9,7 @@
 #import <ifaddrs.h>
 #import <net/if.h>
 #import <TargetConditionals.h>
+#import <CoreImage/CoreImage.h>
 
 static NSString * const ASDeviceIDKey = @"com.appstart.compat.device-id";
 static NSString * const ASLanguageKey = @"com.appstart.compat.language";
@@ -477,5 +478,111 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(getRandomBase64:(nonnull NSNumber *)byteL
     return @""; // The JS decoder will fail rather than receiving predictable bytes.
   }
   return [data base64EncodedStringWithOptions:0];
+}
+@end
+
+
+// QR generation/detection used by the AppStart "share QR" flow.
+// Core Image's QR filter and detector are available on iOS 12.
+@interface ASRNQrGenerator : NSObject <RCTBridgeModule>
+@end
+@implementation ASRNQrGenerator
+RCT_EXPORT_MODULE(RNQrGenerator)
++ (BOOL)requiresMainQueueSetup { return NO; }
+
+RCT_EXPORT_METHOD(generate:(NSDictionary *)options
+                  successCallback:(RCTResponseSenderBlock)success
+                  errorCallback:(RCTResponseSenderBlock)failure) {
+  NSDictionary *settings = [options isKindOfClass:[NSDictionary class]] ? options : @{};
+  id rawValue = settings[@"value"];
+  if (![rawValue isKindOfClass:[NSString class]] || [(NSString *)rawValue length] == 0) {
+    failure(@[@"QR value is missing"]);
+    return;
+  }
+
+  CIFilter *filter = [CIFilter filterWithName:@"CIQRCodeGenerator"];
+  [filter setDefaults];
+  [filter setValue:[(NSString *)rawValue dataUsingEncoding:NSUTF8StringEncoding] forKey:@"inputMessage"];
+  NSString *level = [settings[@"correctionLevel"] isKindOfClass:[NSString class]] ? settings[@"correctionLevel"] : @"H";
+  if (![@[@"L", @"M", @"Q", @"H"] containsObject:level]) level = @"H";
+  [filter setValue:level forKey:@"inputCorrectionLevel"];
+  CIImage *output = filter.outputImage;
+  if (output == nil) {
+    failure(@[@"Core Image could not generate the QR code"]);
+    return;
+  }
+
+  CGFloat width = [settings[@"width"] respondsToSelector:@selector(doubleValue)] ? [settings[@"width"] doubleValue] : 300.0;
+  CGFloat height = [settings[@"height"] respondsToSelector:@selector(doubleValue)] ? [settings[@"height"] doubleValue] : 300.0;
+  CGFloat target = MAX(1.0, MIN(width, height));
+  CGRect extent = CGRectIntegral(output.extent);
+  CGFloat scale = MAX(1.0, floor(target / MAX(extent.size.width, extent.size.height)));
+  CIImage *scaled = [output imageByApplyingTransform:CGAffineTransformMakeScale(scale, scale)];
+  CIContext *context = [CIContext contextWithOptions:nil];
+  CGImageRef cgImage = [context createCGImage:scaled fromRect:scaled.extent];
+  if (cgImage == NULL) {
+    failure(@[@"Could not render the QR image"]);
+    return;
+  }
+
+  UIImage *image = [UIImage imageWithCGImage:cgImage];
+  CGImageRelease(cgImage);
+  NSData *png = UIImagePNGRepresentation(image);
+  if (png == nil) {
+    failure(@[@"Could not encode the QR image"]);
+    return;
+  }
+
+  NSString *base64 = [png base64EncodedStringWithOptions:0];
+  NSMutableDictionary *result = [NSMutableDictionary dictionary];
+  result[@"base64"] = base64;
+  if (![settings[@"base64"] respondsToSelector:@selector(boolValue)] || ![settings[@"base64"] boolValue]) {
+    NSString *fileName = [NSString stringWithFormat:@"appstart-qr-%@.png", NSUUID.UUID.UUIDString];
+    NSURL *fileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:fileName]];
+    NSError *writeError = nil;
+    if (![png writeToURL:fileURL options:NSDataWritingAtomic error:&writeError]) {
+      failure(@[writeError.localizedDescription ?: @"Could not save the QR image"]);
+      return;
+    }
+    result[@"uri"] = fileURL.absoluteString;
+  }
+  success(@[result]);
+}
+
+RCT_EXPORT_METHOD(detect:(NSDictionary *)options
+                  successCallback:(RCTResponseSenderBlock)success
+                  errorCallback:(RCTResponseSenderBlock)failure) {
+  NSDictionary *settings = [options isKindOfClass:[NSDictionary class]] ? options : @{};
+  UIImage *image = nil;
+  NSString *uri = [settings[@"uri"] isKindOfClass:[NSString class]] ? settings[@"uri"] : nil;
+  NSString *base64 = [settings[@"base64"] isKindOfClass:[NSString class]] ? settings[@"base64"] : nil;
+  if (base64.length > 0) {
+    NSString *encoded = base64;
+    NSRange comma = [encoded rangeOfString:@","];
+    if (comma.location != NSNotFound && [encoded hasPrefix:@"data:"]) encoded = [encoded substringFromIndex:comma.location + 1];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:NSDataBase64DecodingIgnoreUnknownCharacters];
+    if (data != nil) image = [UIImage imageWithData:data];
+  } else if (uri.length > 0) {
+    NSURL *url = [NSURL URLWithString:uri];
+    if (url.isFileURL) image = [UIImage imageWithContentsOfFile:url.path];
+    else if (url == nil || url.scheme.length == 0) image = [UIImage imageWithContentsOfFile:uri];
+  }
+  if (image == nil || image.CIImage == nil && image.CGImage == nil) {
+    failure(@[@"QR image could not be loaded; use a local file URI or base64 image"]);
+    return;
+  }
+
+  CIImage *ciImage = image.CIImage ?: [CIImage imageWithCGImage:image.CGImage];
+  CIDetector *detector = [CIDetector detectorOfType:CIDetectorTypeQRCode
+                                            context:[CIContext contextWithOptions:nil]
+                                            options:@{CIDetectorAccuracy: CIDetectorAccuracyHigh}];
+  NSMutableArray *values = [NSMutableArray array];
+  for (CIFeature *feature in [detector featuresInImage:ciImage]) {
+    if ([feature isKindOfClass:[CIQRCodeFeature class]]) {
+      NSString *message = ((CIQRCodeFeature *)feature).messageString;
+      if (message.length > 0) [values addObject:message];
+    }
+  }
+  success(@[@{@"values": values}]);
 }
 @end
