@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/decode-hbc.yml"
       - "scripts/analyze-entry-graph.py"
+      - "scripts/analyze-reanimated-usage.py"
 
 permissions:
   contents: read
@@ -73,6 +74,8 @@ jobs:
         run: |
           python3 scripts/analyze-entry-graph.py output/modules output
           cat output/APP_ENTRY_COMPATIBILITY_MAP.md
+          python3 scripts/analyze-reanimated-usage.py output/modules
+          cat output/APPSTART_REANIMATED_COMPATIBILITY.md
 
       - name: Upload decompilation
         uses: actions/upload-artifact@v4
