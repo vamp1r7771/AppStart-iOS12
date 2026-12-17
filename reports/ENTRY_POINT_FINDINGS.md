@@ -1,6 +1,6 @@
 # AppStart 1.31 — recovered startup-path findings
 
-Source: the private `appstart-decompiled-source-analysis` artifact from workflow run 50092517679. Findings below were checked against the extracted Metro module files, not inferred from framework names alone.
+Source: the private `appstart-decompiled-source-analysis` artifact from workflow run 50130500493. Findings below were checked against the extracted Metro module files, not inferred from framework names alone. The generated 15,284-edge graph is a conservative static over-approximation: Metro barrel modules expose many lazy getters, so graph membership alone does not prove that a module executes during startup.
 
 ## Startup registration
 
@@ -37,3 +37,23 @@ This happens while the app entry module is being evaluated, before `AppRegistry.
 4. Only then connect the recovered root component to the iOS 12 shell and audit the final arm64 binary for post-iOS-12 imports.
 
 This report identifies concrete work from the recovered entry point. It does not claim the decompiler output is directly buildable or that a working IPA exists.
+
+
+## First iOS 12 compatibility bridge implementation
+
+A local CocoaPods package now exists at `compat/AppStartCompatibilityModules` and is attached to the RN 0.63.4 shell build.
+
+Implemented in Objective-C for iOS 12:
+- `DeviceUtils`: persist/read/reset a generated device ID and return IDFV.
+- `LangUtils`: persist/read selected language.
+- `CookiesUtils`: clear shared HTTP cookies and WKWebView website data.
+- `VpnUtils`: detect common VPN interface names (`utun*`, `ppp*`, `ipsec*`, `tun*`).
+- `MUtils`: simple boolean persisted state.
+- `SplashUtils` and `NavigationUtils`: minimal method-presence stubs.
+
+Important limitations:
+- These are compatibility scaffolds, not verified replicas of the original proprietary native modules.
+- The generated device ID uses NSUserDefaults, not Keychain; reinstall/reset behavior may differ from AppStart's original.
+- VPN interface-name detection is heuristic and may miss certain VPN implementations.
+- Navigation and splash methods currently do not reproduce the original native UI transitions.
+- The bridge pod must compile and link in the macOS CI build before any of these modules can be considered build-validated.
