@@ -1,5 +1,4 @@
 name: iOS 12 legacy React Native build spike
-# Use GitHub's current macOS image rather than pinning macos-14.
 
 on:
   workflow_dispatch:
@@ -16,7 +15,17 @@ concurrency:
 
 jobs:
   legacy-shell:
-    runs-on: macos-latest
+    name: Legacy shell (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        runner:
+          - macos-15
+          - macos-26
+          - macos-15-intel
+          - macos-26-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -100,7 +109,7 @@ jobs:
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-shell-spike
+          name: appstart-ios12-legacy-shell-spike-${{ matrix.runner }}
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
