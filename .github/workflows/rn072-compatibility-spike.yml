@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
 
+# A new push cancels a stale queued attempt and requests a fresh runner.
 concurrency:
   group: appstart-ios12-rn072-spike
   cancel-in-progress: true
