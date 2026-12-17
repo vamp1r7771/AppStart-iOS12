@@ -66,7 +66,30 @@ jobs:
             done
           } > output/diagnostics.txt
           find "$APP" -type f \( -name 'main.jsbundle' -o -name '*.hbc' -o -name 'hermes' \) -print > output/hermes-files.txt
-          echo "Inspection completed. See diagnostics.txt and hermes-files.txt."
+          {
+            echo "## JS bundle header"
+            BUNDLE="$APP/main.jsbundle"
+            if [ -f "$BUNDLE" ]; then
+              ls -lh "$BUNDLE"
+              file "$BUNDLE"
+              echo "First 128 bytes:"
+              xxd -l 128 "$BUNDLE"
+              echo "Hermes-related strings:"
+              strings "$BUNDLE" | grep -Ei -m 80 'Hermes|ReactNative|react-native|bytecode|sourceMappingURL|__d\(' || true
+            fi
+            echo
+            echo "## App frameworks and embedded libraries"
+            find "$APP/Frameworks" -maxdepth 3 \( -name '*.framework' -o -name '*.dylib' \) -print 2>/dev/null | sort
+            echo
+            echo "## App metadata keys"
+            /usr/bin/python3 - "$APP/Info.plist" <<'PY'
+import plistlib,sys
+p=plistlib.load(open(sys.argv[1],"rb"))
+for k in ["CFBundleIdentifier","CFBundleExecutable","CFBundleShortVersionString","CFBundleVersion","MinimumOSVersion","DTSDKName","DTXcode","DTXcodeBuild","UIRequiredDeviceCapabilities","RCTNewArchEnabled"]:
+ print(f"{k}: {p.get(k)}")
+PY
+          } > output/runtime-analysis.txt
+          echo "Inspection completed. See diagnostics.txt, hermes-files.txt and runtime-analysis.txt."
 
       - name: Upload diagnostics
         uses: actions/upload-artifact@v4
