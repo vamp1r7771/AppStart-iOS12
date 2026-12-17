@@ -12,6 +12,13 @@
 
 This is reconstructed JavaScript, not yet a runnable iOS 12 app. Recovered source may contain imperfect variable names or expressions and requires validation.
 
+### Runtime compatibility finding
+- HBC v96 is not executable by the Hermes runtime bundled with the RN 0.63.4 shell. The recovered bytecode must not be copied into that shell.
+- The recovered bundle contains code paths checking `Platform.constants.reactNativeVersion.minor >= 82`, indicating it was authored against a much newer React Native API surface (or deliberately supports that generation).
+- Therefore the RN 0.63.4 shell is only a toolchain proof. The real port requires rebuilding the recovered JavaScript with a Hermes compiler matching the selected iOS-12-capable RN runtime, then resolving API differences in the recovered source.
+- Do not treat the current Objective-C bridge classes as complete replacements: several methods are safe fallbacks only, and StoreKit, file sharing, app launching, and real navigation behavior remain unsupported.
+
+
 ## Target and binary constraints
 - Device: iPhone 5s, A7, arm64.
 - OS: iOS 12.5.7.
@@ -58,7 +65,8 @@ Native view managers also include RNCMaskedView, RNSpinkit, BVLinearGradient, RC
 - [x] 3,452 Metro modules extracted
 - [x] Initial native bridge inventory
 - [x] Legacy React Native shell (RN 0.63.4, arm64, deployment target iOS 12.0; build-only validation)
-- [ ] Native bridge replacements
+- [x] Initial iOS 12 native bridge scaffolds (DeviceUtils, VpnUtils, CookiesUtils, LangUtils, MUtils, SplashUtils, NavigationUtils; AppUtils/StoreUtils/EmulatorDetector fallbacks only)
+- [ ] Complete native bridge replacements
 - [ ] iOS 12 arm64 build
 - [ ] IPA installation and device test
 
