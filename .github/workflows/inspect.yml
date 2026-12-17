@@ -2,11 +2,6 @@ name: Inspect AppStart IPA
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "input/AppStart.ipa"
-      - ".github/workflows/inspect.yml"
-      - "scripts/**"
 
 permissions:
   contents: read
@@ -17,10 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check input IPA
+      - name: Download IPA from private release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ ! -f input/AppStart.ipa ]; then
-            echo "::error::Missing input/AppStart.ipa. Upload the decrypted IPA to that exact path in this private repository."
+          mkdir -p input
+          gh release download appstart-input --repo "$GITHUB_REPOSITORY" --pattern "AppStart.ipa" --dir input
+          if [ ! -s input/AppStart.ipa ]; then
+            echo "::error::Release appstart-input must contain the file AppStart.ipa"
             exit 1
           fi
           ls -lh input/AppStart.ipa
