@@ -1,0 +1,131 @@
+name: React Native 0.72 iOS 12.4 compatibility spike
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/rn072-compatibility-spike.yml"
+      - "compat/AppStartCompatibilityModules/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appstart-ios12-rn072-spike
+  cancel-in-progress: true
+
+jobs:
+  rn072:
+    name: RN 0.72.17 + Reanimated 3.8.1 (Paper)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Generate RN 0.72.17 shell and install compatible animation stack
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+          YARN_IGNORE_ENGINES: '1'
+        run: |
+          set -euo pipefail
+          npx --yes @react-native-community/cli@11.3.7 init AppStartRN072 --version 0.72.17 --skip-install
+          cd AppStartRN072
+          npm pkg set 'dependencies.react-native-reanimated=3.8.1' 'dependencies.react-native-gesture-handler=2.14.1' 'dependencies.@gorhom/bottom-sheet=4.6.4'
+          node - <<'NODE'
+          const fs = require('fs');
+          const file = 'babel.config.js';
+          const config = require('./' + file);
+          config.plugins = (config.plugins || []).filter(
+            plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
+          );
+          config.plugins.push('react-native-reanimated/plugin');
+          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';\\n');
+          NODE
+          npm install --legacy-peer-deps
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
+          if header.exists():
+              source = header.read_text()
+              fixed, count = re.subn(r'operator""\\s+(_(?:pt|percent))', r'operator""\\1', source)
+              header.write_text(fixed)
+              print(f"Yoga literal operator fixes: {count}")
+          yoga_cpp = Path("node_modules/react-native/ReactCommon/yoga/yoga/Yoga.cpp")
+          if yoga_cpp.exists():
+              source = yoga_cpp.read_text()
+              fixed, count = re.subn(
+                  r'(node->getLayout\\(\\)\\.hadOverflow\\(\\))\\s*\\|\\s*(currentRelativeChild->getLayout\\(\\)\\.hadOverflow\\(\\))',
+                  r'\\1 || \\2', source)
+              yoga_cpp.write_text(fixed)
+              print(f"Yoga boolean fixes: {count}")
+          PY
+
+          python3 - <<'PY'
+          from pathlib import Path
+          podfile = Path("ios/Podfile")
+          lines = podfile.read_text().splitlines()
+          out = []
+          platform_found = False
+          for line in lines:
+              s = line.strip()
+              if s.startswith("platform :ios,"):
+                  if not platform_found:
+                      out.append("platform :ios, '12.4'")
+                      platform_found = True
+                  continue
+              if "use_flipper!" in line or "FlipperConfiguration" in line:
+                  continue
+              out.append(line)
+          if not platform_found:
+              raise SystemExit("Could not locate iOS platform declaration")
+          podfile.write_text("\\n".join(out) + "\\n")
+          PY
+
+          cd ios
+          CURRENT_ARCH=arm64 pod install --repo-update
+          cd ..
+
+      - name: Build arm64 app for iOS 12.4
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+        run: |
+          set -euo pipefail
+          cd AppStartRN072/ios
+          xcodebuild \\
+            -workspace AppStartRN072.xcworkspace \\
+            -scheme AppStartRN072 \\
+            -configuration Release \\
+            -sdk iphoneos \\
+            -destination 'generic/platform=iOS' \\
+            -derivedDataPath ../derived \\
+            ARCHS=arm64 \\
+            IPHONEOS_DEPLOYMENT_TARGET=12.4 \\
+            CODE_SIGNING_ALLOWED=NO \\
+            build | tee ../build.log
+
+      - name: Verify binary and upload evidence
+        run: |
+          set -euo pipefail
+          APP="$(find AppStartRN072/derived/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$APP"
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          file "$APP/$EXEC" | tee AppStartRN072/binary-type.txt
+          xcrun vtool -show-build "$APP/$EXEC" | tee AppStartRN072/build-version.txt
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" | tee AppStartRN072/minimum-os.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appstart-rn072-ios124-compatibility-spike
+          path: |
+            AppStartRN072/build.log
+            AppStartRN072/binary-type.txt
+            AppStartRN072/build-version.txt
+            AppStartRN072/minimum-os.txt
+            AppStartRN072/derived/Build/Products/Release-iphoneos/*.app
+          if-no-files-found: error
+          retention-days: 14
