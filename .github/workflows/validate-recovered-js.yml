@@ -1,0 +1,59 @@
+name: Validate recovered AppStart JavaScript
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/validate-recovered-js.cjs"
+      - ".github/workflows/validate-recovered-js.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and extract AppStart bundle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p input extracted output tools
+          gh release download appstart-input --repo "$GITHUB_REPOSITORY" --pattern "AppStart.ipa" --dir input
+          unzip -q input/AppStart.ipa -d extracted
+          APP="$(find extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          cp "$APP/main.jsbundle" output/main.jsbundle
+
+      - name: Install HBC 96 decompiler and recover modules
+        run: |
+          curl -fL --retry 3 https://github.com/SymbioticSec/hermes-decomp/releases/download/v0.2.4/hermes-decomp-v0.2.4-linux-x86_64.tar.gz -o tools/hermes-decomp.tar.gz
+          tar -xzf tools/hermes-decomp.tar.gz -C tools
+          BIN="$(find tools -type f -name hermes-decomp -perm -111 | head -n 1)"
+          test -n "$BIN"
+          chmod +x "$BIN"
+          "$BIN" extract output/main.jsbundle -o output/modules > output/extract.log
+          "$BIN" decompile output/main.jsbundle -o output/decompiled.js > output/decompile.log
+
+      - name: Parse all recovered modules
+        run: |
+          npm init -y
+          npm install --no-audit --no-fund @babel/parser
+          node scripts/validate-recovered-js.cjs output/modules
+          wc -l output/js-parse-report.txt
+          head -200 output/js-parse-report.txt || true
+
+      - name: Upload JS validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-recovered-js-validation
+          path: |
+            output/js-parse-summary.txt
+            output/js-parse-report.txt
+            output/extract.log
+            output/decompile.log
+          if-no-files-found: warn
+          retention-days: 14
