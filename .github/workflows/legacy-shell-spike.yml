@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/legacy-shell-spike.yml"
+      - "compat/AppStartCompatibilityModules/**"
 
 permissions:
   contents: read
