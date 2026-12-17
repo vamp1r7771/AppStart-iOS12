@@ -181,11 +181,15 @@ RCT_REMAP_METHOD(clearInitialLink, clearInitialLinkWithResolver:(RCTPromiseResol
 // bridge callable on iOS 12; StoreKit/native app-launch behavior still needs
 // a proper implementation before those features can be considered supported.
 @interface ASAppUtils : NSObject <RCTBridgeModule>
+@property (nonatomic, weak) RCTBridge *bridge;
 @end
 @implementation ASAppUtils
 RCT_EXPORT_MODULE(AppUtils)
 + (BOOL)requiresMainQueueSetup { return NO; }
-RCT_EXPORT_METHOD(res) { }
+RCT_EXPORT_METHOD(res) {
+  // AppStart calls this to reload the React Native runtime.
+  [self.bridge reload];
+}
 RCT_REMAP_METHOD(check, checkBundleId:(id)bundleId lsa:(id)lsa dw:(id)dw oaw:(id)oaw resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   resolve(@NO);
 }
