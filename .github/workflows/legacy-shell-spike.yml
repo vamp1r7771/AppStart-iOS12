@@ -79,3 +79,5 @@ jobs:
             AppStartLegacy/derived/Build/Products/Release-iphoneos/*.app
           if-no-files-found: error
           retention-days: 14
+
+# Triggered for the first legacy toolchain build attempt.
