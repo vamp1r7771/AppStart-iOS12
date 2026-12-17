@@ -6,7 +6,7 @@ Pod::Spec.new do |s|
   s.license = { :type => 'MIT' }
   s.author = { 'AppStart iOS 12 port' => 'noreply@example.invalid' }
   s.platform = :ios, '12.0'
-  s.source = { :path => '.' }
+  s.source = { :git => 'https://github.com/vamp1r7771/AppStart-iOS12.git', :tag => s.version.to_s }
   s.source_files = '*.m'
   s.dependency 'React-Core'
 end
