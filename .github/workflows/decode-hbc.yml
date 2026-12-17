@@ -7,6 +7,7 @@ on:
       - ".github/workflows/decode-hbc.yml"
       - "scripts/analyze-entry-graph.py"
       - "scripts/analyze-reanimated-usage.py"
+      - "scripts/patch-reanimated-js-fallback.py"
 
 permissions:
   contents: read
@@ -76,6 +77,16 @@ jobs:
           cat output/APP_ENTRY_COMPATIBILITY_MAP.md
           python3 scripts/analyze-reanimated-usage.py output/modules
           cat output/APPSTART_REANIMATED_COMPATIBILITY.md
+
+      - name: Generate and validate JS-thread Reanimated fallback
+        run: |
+          set -euo pipefail
+          cp -a output/modules output/modules-js-fallback
+          python3 scripts/patch-reanimated-js-fallback.py output/modules-js-fallback
+          for module in module_1684.js module_1683.js module_1698.js; do
+            node --input-type=module --check < "output/modules-js-fallback/$module"
+          done
+          echo "JS-thread fallback syntax: OK" | tee output/reanimated-js-fallback-check.txt
 
       - name: Upload decompilation
         uses: actions/upload-artifact@v4
