@@ -1,0 +1,71 @@
+name: Inspect AppStart IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "input/AppStart.ipa"
+      - ".github/workflows/inspect.yml"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check input IPA
+        run: |
+          if [ ! -f input/AppStart.ipa ]; then
+            echo "::error::Missing input/AppStart.ipa. Upload the decrypted IPA to that exact path in this private repository."
+            exit 1
+          fi
+          ls -lh input/AppStart.ipa
+          shasum -a 256 input/AppStart.ipa
+
+      - name: Extract and inspect
+        run: |
+          mkdir -p output extracted
+          ditto -x -k input/AppStart.ipa extracted
+          APP="$(find extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          if [ -z "$APP" ]; then echo "::error::No .app found inside IPA"; exit 1; fi
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          /usr/libexec/PlistBuddy -c 'Print' "$APP/Info.plist" > output/Info.plist.txt
+          {
+            echo "## IPA"
+            ls -lh input/AppStart.ipa
+            shasum -a 256 input/AppStart.ipa
+            echo
+            echo "## App bundle"
+            echo "$APP"
+            echo
+            echo "## Info.plist"
+            cat output/Info.plist.txt
+            echo
+            echo "## Mach-O files"
+            find "$APP" -type f -print0 | while IFS= read -r -d '' f; do
+              if file "$f" | grep -q 'Mach-O'; then
+                echo
+                echo "### $f"
+                file "$f"
+                lipo -info "$f" 2>&1 || true
+                echo "-- Load commands --"
+                otool -l "$f" 2>&1 | grep -E -A5 'LC_BUILD_VERSION|LC_VERSION_MIN_IPHONEOS|LC_DYLD_CHAINED_FIXUPS|LC_DYLD_EXPORTS_TRIE|LC_LOAD_(WEAK_)?DYLIB|LC_RPATH' || true
+                echo "-- Linked libraries --"
+                otool -L "$f" 2>&1 || true
+              fi
+            done
+          } > output/diagnostics.txt
+          find "$APP" -type f \( -name 'main.jsbundle' -o -name '*.hbc' -o -name 'hermes' \) -print > output/hermes-files.txt
+          echo "Inspection completed. See diagnostics.txt and hermes-files.txt."
+
+      - name: Upload diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-ios12-diagnostics
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
