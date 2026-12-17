@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/legacy-shell-spike.yml"
       - "compat/AppStartCompatibilityModules/**"
+      - "scripts/check-native-bridge-contract.py"
 
 concurrency:
   group: appstart-ios12-legacy-shell
