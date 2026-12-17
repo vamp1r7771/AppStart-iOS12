@@ -73,3 +73,5 @@ The recovered root component module `1275` also imports screenshot detection and
 These are static module/call-site findings. They identify required compatibility work; they do not demonstrate a successful integrated launch.
 
 The entry module also imports the random-values helper (module `1062`), whose native fallback explicitly calls `NativeModules.RNGetRandomValues.getRandomBase64(byteLength)` (or ExpoRandom). The compatibility pod now supplies `RNGetRandomValues` with `SecRandomCopyBytes`, returning base64-encoded secure bytes synchronously, matching that call site's contract.
+
+The root component's first two dependency levels also include the `DeviceInfo` package (module `1139`). Its native wrapper (module `1142`) throws immediately if `NativeModules.RNDeviceInfo` is absent. The legacy shell now installs `react-native-device-info` 8.7.0; its podspec declares iOS 9.0 and provides the expected `RNDeviceInfo` native module. The recovered JS is newer than that native package, so newer device-info methods still need call-site validation before being considered fully supported.
