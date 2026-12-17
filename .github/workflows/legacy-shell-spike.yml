@@ -41,6 +41,17 @@ jobs:
           set -euo pipefail
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
+          npm pkg set 'dependencies.react-native-reanimated=2.2.4' 'dependencies.react-native-gesture-handler=1.10.3' 'dependencies.@gorhom/bottom-sheet=4.0.0'
+          node - <<'NODE'
+          const fs = require('fs');
+          const file = 'babel.config.js';
+          const config = require('./' + file);
+          config.plugins = (config.plugins || []).filter(
+            plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
+          );
+          config.plugins.push('react-native-reanimated/plugin');
+          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';\\n');
+          NODE
           npm install --legacy-peer-deps
           # React Native 0.63 Yoga uses deprecated whitespace in C++ literal operators;
           # modern Clang treats this warning as an error under the inherited -Werror.
