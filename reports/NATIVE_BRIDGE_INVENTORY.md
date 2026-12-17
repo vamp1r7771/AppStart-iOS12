@@ -117,3 +117,8 @@ The `EmulatorDetector.check` fallback now reports simulator status using `TARGET
 ## QR bridge implementation
 
 RNQrGenerator.generate now uses Core Image's CIQRCodeGenerator to create PNG QR images, returning a temporary-file URI (and PNG base64 data). RNQrGenerator.detect uses CIDetectorTypeQRCode to decode QR payloads from base64 images or local file URIs. Both APIs use the callback shape recovered from the JS wrapper. Remote image URLs are not downloaded by this fallback. The bridge requires CoreImage and still needs a successful device build/runtime test.
+
+
+## Navigation bridge fallback
+
+NavigationUtils no longer discards all state-changing calls: goToNativeView records NATIVE_VIEW, stayInRnView and resetCurrentView restore RN_VIEW, getCurrentView reports the stored state, and clearInitialLink clears the stored link. This is a bridge-level state fallback only; the repository still has no recovered native host-view controller or AppDelegate URL-ingress integration, so it does not itself present a native screen or capture launch URLs.
