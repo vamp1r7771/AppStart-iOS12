@@ -268,3 +268,29 @@ RCT_EXPORT_MODULE(RNVersionNumber)
   };
 }
 @end
+
+
+// Emits the screenshot event consumed by AppStart's screenshot-detection hook.
+@interface ASScreenshotUtils : RCTEventEmitter <RCTBridgeModule>
+@end
+@implementation ASScreenshotUtils
+RCT_EXPORT_MODULE(ScreenshotUtils)
++ (BOOL)requiresMainQueueSetup { return YES; }
+- (NSArray<NSString *> *)supportedEvents {
+  return @[@"SCREENSHOT_DETECTION_EVENT"];
+}
+- (void)startObserving {
+  [[NSNotificationCenter defaultCenter] addObserver:self
+    selector:@selector(as_handleScreenshot:)
+    name:UIApplicationUserDidTakeScreenshotNotification
+    object:nil];
+}
+- (void)stopObserving {
+  [[NSNotificationCenter defaultCenter] removeObserver:self
+    name:UIApplicationUserDidTakeScreenshotNotification
+    object:nil];
+}
+- (void)as_handleScreenshot:(NSNotification *)notification {
+  [self sendEventWithName:@"SCREENSHOT_DETECTION_EVENT" body:@{}];
+}
+@end
