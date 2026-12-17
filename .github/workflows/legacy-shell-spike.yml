@@ -1,5 +1,5 @@
 name: iOS 12 legacy React Native build spike
-# Retry queued macOS runner allocation.
+# Use GitHub's current macOS image rather than pinning macos-14.
 
 on:
   workflow_dispatch:
@@ -16,17 +16,18 @@ concurrency:
 
 jobs:
   legacy-shell:
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select available Xcode
+      - name: Report macOS and Xcode image
         run: |
+          sw_vers
           xcodebuild -version
           xcodebuild -showsdks
 
-      - name: Set up Node 16
+      - name: Set up Node 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
