@@ -7,10 +7,11 @@ on:
 
 jobs:
   runner-test:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
-      - name: Confirm GitHub-hosted runner starts
+      - name: Confirm macOS GitHub-hosted runner starts
         run: |
-          echo "RUNNER_STARTED"
+          echo "MACOS_RUNNER_STARTED"
+          sw_vers
+          xcodebuild -version
           uname -a
-          echo "GitHub Actions runner is working."
