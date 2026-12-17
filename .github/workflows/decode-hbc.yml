@@ -8,6 +8,7 @@ on:
       - "scripts/analyze-entry-graph.py"
       - "scripts/analyze-reanimated-usage.py"
       - "scripts/patch-reanimated-js-fallback.py"
+      - "scripts/patch-legacy-lottie-component.py"
 
 permissions:
   contents: read
@@ -87,6 +88,9 @@ jobs:
             node --input-type=module --check < "output/modules-js-fallback/$module"
           done
           echo "JS-thread fallback syntax: OK" | tee output/reanimated-js-fallback-check.txt
+          python3 scripts/patch-legacy-lottie-component.py output/modules-js-fallback
+          node --input-type=module --check < output/modules-js-fallback/module_3447.js
+          echo "Legacy Lottie component syntax: OK" | tee output/lottie-legacy-check.txt
 
       - name: Upload decompilation
         uses: actions/upload-artifact@v4
