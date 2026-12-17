@@ -107,3 +107,5 @@ The compatibility pod also now implements:
 The RNTextInputMask fallback implements Promise-based formatting/extraction for common digit, letter and alphanumeric mask tokens and registers setMask so the JS wrapper does not fail at module lookup. Its setMask method does not yet attach the upstream caret-aware UITextField delegate, so live formatting while typing remains incomplete.
 
 These additions are source-level implementations. They remain pending a successful CI compile because recent GitHub Actions jobs have failed before runner assignment (GitHub job metadata reports runner_id 0 and no executed steps).
+
+The `StoreUtils` storefront lookup now falls back to the device locale's country code and persists an explicitly selected active store in `NSUserDefaults`. Apple subscription and permission methods remain placeholders pending the purchase-flow API contract.
