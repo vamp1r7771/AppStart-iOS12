@@ -1,80 +1,77 @@
-name: Decode AppStart Hermes bytecode
+name: Decompile AppStart Hermes bundle
 
 on:
   workflow_dispatch:
   push:
     paths:
       - ".github/workflows/decode-hbc.yml"
-      - "scripts/**"
 
 permissions:
   contents: read
 
 jobs:
-  decode:
+  decompile:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - name: Download AppStart IPA
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p input extracted output hermes-tools
+          mkdir -p input extracted output tools
           gh release download appstart-input --repo "$GITHUB_REPOSITORY" --pattern "AppStart.ipa" --dir input
           unzip -q input/AppStart.ipa -d extracted
           APP="$(find extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
-          test -n "$APP"
           test -s "$APP/main.jsbundle"
-          echo "BUNDLE=$APP/main.jsbundle" >> "$GITHUB_ENV"
-          file "$APP/main.jsbundle" | tee output/bundle-type.txt
-          xxd -l 16 "$APP/main.jsbundle" | tee output/bundle-header.txt
+          cp "$APP/main.jsbundle" output/main.jsbundle
+          file output/main.jsbundle | tee output/bundle-type.txt
+          xxd -l 16 output/main.jsbundle | tee output/bundle-header.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Download Hermes 0.13.0 CLI (HBC 96)
+      - name: Install HBC 96 decompiler
         run: |
-          curl -fL --retry 3 https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz -o hermes-cli.tar.gz
-          tar -xzf hermes-cli.tar.gz -C hermes-tools
-          find hermes-tools -maxdepth 5 -type f -print | sort | tee output/hermes-tool-files.txt
-          HERMES="$(find hermes-tools -type f -name hermes -perm -111 | head -n 1)"
-          HBCDUMP="$(find hermes-tools -type f -name hbcdump -perm -111 | head -n 1)"
-          test -n "$HERMES"
-          test -n "$HBCDUMP"
-          echo "HERMES=$HERMES" >> "$GITHUB_ENV"
-          echo "HBCDUMP=$HBCDUMP" >> "$GITHUB_ENV"
-          "$HERMES" --version | tee output/hermes-version.txt
-          "$HBCDUMP" -help > output/hbcdump-help.txt 2>&1 || true
+          curl -fL --retry 3 https://github.com/SymbioticSec/hermes-decomp/releases/download/v0.2.4/hermes-decomp-v0.2.4-linux-x86_64.tar.gz -o tools/hermes-decomp.tar.gz
+          tar -xzf tools/hermes-decomp.tar.gz -C tools
+          find tools -maxdepth 4 -type f -printf '%p\n' | tee output/tool-files.txt
+          BIN="$(find tools -type f -name hermes-decomp -perm -111 | head -n 1)"
+          test -n "$BIN"
+          chmod +x "$BIN"
+          echo "HERMES_DECOMP=$BIN" >> "$GITHUB_ENV"
+          "$BIN" --help > output/tool-help.txt 2>&1 || true
+          "$BIN" info output/main.jsbundle > output/hbc-info.txt 2>&1 || true
 
-      - name: Disassemble HBC with hbcdump
+      - name: Decompile and extract modules
         run: |
+          mkdir -p output/modules
           set +e
-          "$HBCDUMP" -c="disassemble;quit" -human -out=human-mode "$BUNDLE" > output/bytecode-disassembly.txt 2> output/hbcdump-errors.txt
-          STATUS=$?
+          "$HERMES_DECOMP" disasm output/main.jsbundle --output output/disassembly.txt > output/disasm-log.txt 2>&1
+          echo $? > output/disasm-exit.txt
+          "$HERMES_DECOMP" decompile output/main.jsbundle -o output/decompiled.js > output/decompile-log.txt 2>&1
+          echo $? > output/decompile-exit.txt
+          "$HERMES_DECOMP" extract output/main.jsbundle -o output/modules > output/extract-log.txt 2>&1
+          echo $? > output/extract-exit.txt
+          "$HERMES_DECOMP" dump output/main.jsbundle --kind cjs-modules > output/cjs-modules.txt 2> output/cjs-modules-errors.txt
+          echo $? > output/dump-exit.txt
           set -e
-          echo "$STATUS" > output/disassembly-exit-code.txt
-          strings "$BUNDLE" > output/bundle-strings.txt
-          grep -Eio 'https?://[^" ]+|[A-Za-z0-9_./-]*(screen|component|navigation|login|register|profile|balance|withdraw|deposit|payment|offer|settings|api)[A-Za-z0-9_./-]*' output/bundle-strings.txt | sort -fu > output/app-symbols.txt || true
-          grep -n -Ei 'Function<|LoadConstString|Call[0-9]|CreateClosure|GetById|PutById' output/bytecode-disassembly.txt | head -5000 > output/interesting-bytecode.txt || true
+          find output/modules -type f -printf '%p %s bytes\n' | sort > output/module-files.txt
           {
-            echo "HBC analysis"
-            cat output/bundle-type.txt
-            cat output/hermes-version.txt
-            echo "Disassembly exit code: $STATUS"
-            echo "Disassembly bytes:"
-            wc -c < output/bytecode-disassembly.txt
-            echo "Readable strings:"
-            wc -l < output/bundle-strings.txt
-            echo "Interesting instruction lines:"
-            wc -l < output/interesting-bytecode.txt
+            echo "Bundle: $(cat output/bundle-type.txt)"
+            echo "HBC info:"
+            cat output/hbc-info.txt
+            for f in disasm decompile extract dump; do
+              echo "$f exit: $(cat output/${f}-exit.txt 2>/dev/null || echo missing)"
+            done
+            echo "Decompiled JS bytes: $(wc -c < output/decompiled.js 2>/dev/null || echo 0)"
+            echo "Disassembly bytes: $(wc -c < output/disassembly.txt 2>/dev/null || echo 0)"
+            echo "Extracted module files: $(wc -l < output/module-files.txt)"
           } > output/summary.txt
-          if [ "$STATUS" -ne 0 ]; then
-            cat output/hbcdump-errors.txt
-          fi
+          grep -RniE 'NativeModules|TurboModule|requireNativeComponent|Platform\.Version|react-native|expo|SwiftUI|CryptoKit|AuthenticationServices' output/modules output/decompiled.js 2>/dev/null | head -5000 > output/native-dependencies.txt || true
 
-      - name: Upload bytecode analysis
+      - name: Upload decompilation
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-hermes-bytecode-analysis
+          name: appstart-decompiled-source-analysis
           path: output/
           if-no-files-found: error
           retention-days: 14
