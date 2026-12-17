@@ -11,32 +11,8 @@ permissions:
 
 jobs:
   legacy-shell:
-    name: Legacy shell (${{ matrix.runner }} / ${{ matrix.slot }})
-    strategy:
-      fail-fast: false
-      max-parallel: 8
-      matrix:
-        include:
-          - runner: macos-15
-            slot: arm15-a
-          - runner: macos-15
-            slot: arm15-b
-          - runner: macos-26
-            slot: arm26-a
-          - runner: macos-26
-            slot: arm26-b
-          - runner: macos-15-intel
-            slot: intel15-a
-          - runner: macos-15-intel
-            slot: intel15-b
-          - runner: macos-26-intel
-            slot: intel26-a
-          - runner: macos-26-intel
-            slot: intel26-b
-    runs-on: ${{ matrix.runner }}
-    concurrency:
-      group: appstart-ios12-legacy-shell-${{ matrix.slot }}
-      cancel-in-progress: false
+    name: Legacy shell (macos-latest)
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -133,7 +109,7 @@ jobs:
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-shell-spike-${{ matrix.runner }}-${{ matrix.slot }}
+          name: appstart-ios12-legacy-shell-spike-macos-latest
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
