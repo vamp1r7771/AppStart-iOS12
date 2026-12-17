@@ -150,6 +150,20 @@ jobs:
           xcrun vtool -show-build "$APP/$EXEC" | tee AppStartLegacy/build-version.txt
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" | tee AppStartLegacy/minimum-os.txt
 
+      - name: Upload failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-ios12-legacy-diagnostics-${{ github.run_id }}
+          path: |
+            AppStartLegacy/build.log
+            AppStartLegacy/binary-type.txt
+            AppStartLegacy/build-version.txt
+            AppStartLegacy/minimum-os.txt
+            AppStartLegacy/ios/Pods/Manifest.lock
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
