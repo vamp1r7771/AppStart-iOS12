@@ -8,6 +8,7 @@
 #import <Security/Security.h>
 #import <ifaddrs.h>
 #import <net/if.h>
+#import <TargetConditionals.h>
 
 static NSString * const ASDeviceIDKey = @"com.appstart.compat.device-id";
 static NSString * const ASLanguageKey = @"com.appstart.compat.language";
@@ -266,7 +267,11 @@ RCT_REMAP_METHOD(permissionState, permissionStateWithResolver:(RCTPromiseResolve
 RCT_EXPORT_MODULE(EmulatorDetector)
 + (BOOL)requiresMainQueueSetup { return NO; }
 RCT_REMAP_METHOD(check, checkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+#if TARGET_OS_SIMULATOR
+  resolve(@YES);
+#else
   resolve(@NO);
+#endif
 }
 @end
 
