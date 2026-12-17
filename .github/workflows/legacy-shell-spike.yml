@@ -45,10 +45,23 @@ jobs:
           header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
           source = header.read_text()
           fixed, count = re.subn(r'operator""\s+(_(?:pt|percent))', r'operator""\1', source)
-          if count == 0:
-              raise SystemExit("Expected legacy Yoga literal operators were not found")
+          if re.search(r'operator""\s+_(?:pt|percent)', fixed):
+              raise SystemExit("Legacy Yoga literal-operator whitespace remains")
           header.write_text(fixed)
-          print(f"Fixed {count} deprecated Yoga literal-operator declarations/calls.")
+          print(f"Fixed {count} deprecated Yoga literal-operator declarations/calls (already compatible is OK).")
+
+          # Clang in Xcode 16 diagnoses boolean bitwise OR as an error under -Werror.
+          yoga_cpp = Path("node_modules/react-native/ReactCommon/yoga/yoga/Yoga.cpp")
+          cpp = yoga_cpp.read_text()
+          cpp_fixed, cpp_count = re.subn(
+              r'(node->getLayout\(\)\.hadOverflow\(\))\s*\|\s*(currentRelativeChild->getLayout\(\)\.hadOverflow\(\))',
+              r'\1 || \2',
+              cpp,
+          )
+          if re.search(r'hadOverflow\(\)\s*\|\s*currentRelativeChild->getLayout\(\)\.hadOverflow', cpp_fixed):
+              raise SystemExit("Yoga boolean bitwise-OR compatibility fix did not apply")
+          yoga_cpp.write_text(cpp_fixed)
+          print(f"Fixed {cpp_count} Yoga boolean bitwise-OR expression(s).")
           PY
           python3 - <<'PY'
           from pathlib import Path
