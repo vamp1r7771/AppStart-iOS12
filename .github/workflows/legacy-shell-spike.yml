@@ -40,9 +40,18 @@ jobs:
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
           npm install --legacy-peer-deps
-          ruby -0pi -e "gsub(/platform :ios, ['\\"]10\\.0['\\"]/, \\"platform :ios, '12.0'\\")" ios/Podfile
-          ruby -0pi -e "gsub(/^.*use_flipper!.*\\n/, '')" ios/Podfile
-          ruby -0pi -e "gsub(/^.*FlipperConfiguration.*\\n/, '')" ios/Podfile
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          podfile = Path("ios/Podfile")
+          text = podfile.read_text()
+          text, count = re.subn(r"platform :ios, ['\\"]10\\.0['\\"]", "platform :ios, '12.0'", text, count=1)
+          if count == 0:
+              text = re.sub(r"platform :ios, ['\\"][^'\\"]+['\\"]", "platform :ios, '12.0'", text, count=1)
+          text = re.sub(r"^.*(?:use_flipper!|FlipperConfiguration).*$\\n?", "", text, flags=re.M)
+          podfile.write_text(text)
+          print("Podfile adjusted for iOS 12; Flipper disabled.")
+          PY
           cd ios
           pod install --repo-update
           cd ..
