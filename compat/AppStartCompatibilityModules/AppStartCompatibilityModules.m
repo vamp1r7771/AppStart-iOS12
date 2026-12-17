@@ -38,6 +38,11 @@ RCT_REMAP_METHOD(resetDeviceId, resetDeviceIdWithResolver:(RCTPromiseResolveBloc
 RCT_REMAP_METHOD(getIDFV, getIDFVWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   resolve([UIDevice currentDevice].identifierForVendor.UUIDString ?: @"");
 }
+RCT_REMAP_METHOD(getTrackingId, getTrackingIdWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  // The original bridge exposes a tracking identifier. IDFV is the closest
+  // stable, non-advertising identifier available on iOS 12 without IDFA consent.
+  resolve([UIDevice currentDevice].identifierForVendor.UUIDString ?: @"");
+}
 @end
 
 @interface ASVpnUtils : NSObject <RCTBridgeModule>
@@ -133,4 +138,13 @@ RCT_EXPORT_MODULE(NavigationUtils)
 RCT_EXPORT_METHOD(goToNativeView) { }
 RCT_EXPORT_METHOD(stayInRnView) { }
 RCT_EXPORT_METHOD(resetCurrentView) { }
+RCT_REMAP_METHOD(getCurrentView, getCurrentViewWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@"RN_VIEW");
+}
+RCT_REMAP_METHOD(getInitialLink, getInitialLinkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@"");
+}
+RCT_REMAP_METHOD(clearInitialLink, clearInitialLinkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@YES);
+}
 @end
