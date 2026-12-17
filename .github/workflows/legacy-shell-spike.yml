@@ -37,21 +37,33 @@ jobs:
           YARN_IGNORE_ENGINES: '1'
           NODE_OPTIONS: '--openssl-legacy-provider'
         run: |
+          set -euo pipefail
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
           npm install --legacy-peer-deps
           python3 - <<'PY'
           from pathlib import Path
-          import re
+
           podfile = Path("ios/Podfile")
-          text = podfile.read_text()
-          text, count = re.subn(r"platform :ios, ['\\"]10\\.0['\\"]", "platform :ios, '12.0'", text, count=1)
-          if count == 0:
-              text = re.sub(r"platform :ios, ['\\"][^'\\"]+['\\"]", "platform :ios, '12.0'", text, count=1)
-          text = re.sub(r"^.*(?:use_flipper!|FlipperConfiguration).*$\\n?", "", text, flags=re.M)
-          podfile.write_text(text)
+          lines = podfile.read_text().splitlines()
+          platform_found = False
+          filtered = []
+          for line in lines:
+              stripped = line.strip()
+              if stripped.startswith("platform :ios,"):
+                  if not platform_found:
+                      filtered.append("platform :ios, '12.0'")
+                      platform_found = True
+                  continue
+              if "use_flipper!" in line or "FlipperConfiguration" in line:
+                  continue
+              filtered.append(line)
+          if not platform_found:
+              raise SystemExit("Could not find the iOS platform declaration in ios/Podfile")
+          podfile.write_text("\n".join(filtered) + "\n")
           print("Podfile adjusted for iOS 12; Flipper disabled.")
           PY
+          ruby -c ios/Podfile
           cd ios
           pod install --repo-update
           cd ..
@@ -59,22 +71,23 @@ jobs:
 
       - name: Build arm64 iOS app without signing
         run: |
+          set -euo pipefail
           cd AppStartLegacy/ios
-          set -o pipefail
-          xcodebuild \\
-            -workspace AppStartLegacy.xcworkspace \\
-            -scheme AppStartLegacy \\
-            -configuration Release \\
-            -sdk iphoneos \\
-            -destination 'generic/platform=iOS' \\
-            -derivedDataPath ../derived \\
-            ARCHS=arm64 \\
-            IPHONEOS_DEPLOYMENT_TARGET=12.0 \\
-            CODE_SIGNING_ALLOWED=NO \\
+          xcodebuild \
+            -workspace AppStartLegacy.xcworkspace \
+            -scheme AppStartLegacy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../derived \
+            ARCHS=arm64 \
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
+            CODE_SIGNING_ALLOWED=NO \
             build | tee ../build.log
 
       - name: Inspect built binary
         run: |
+          set -euo pipefail
           APP="$(find AppStartLegacy/derived/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
           test -n "$APP"
           EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
