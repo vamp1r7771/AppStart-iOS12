@@ -13,7 +13,7 @@ permissions:
 jobs:
   decode:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -31,31 +31,30 @@ jobs:
           file "$APP/main.jsbundle" | tee output/bundle-type.txt
           xxd -l 16 "$APP/main.jsbundle" | tee output/bundle-header.txt
 
-      - name: Download Hermes 0.13.0 CLI (HBC 96 generation)
+      - name: Download Hermes 0.13.0 CLI (HBC 96)
         run: |
           curl -fL --retry 3 https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz -o hermes-cli.tar.gz
           tar -xzf hermes-cli.tar.gz -C hermes-tools
-          find hermes-tools -type f -maxdepth 5 -print | sort | tee output/hermes-tool-files.txt
+          find hermes-tools -maxdepth 5 -type f -print | sort | tee output/hermes-tool-files.txt
           HERMES="$(find hermes-tools -type f -name hermes -perm -111 | head -n 1)"
-          if [ -z "$HERMES" ]; then
-            echo "::error::Hermes CLI executable not found in release archive"
-            exit 1
-          fi
+          HBCDUMP="$(find hermes-tools -type f -name hbcdump -perm -111 | head -n 1)"
+          test -n "$HERMES"
+          test -n "$HBCDUMP"
           echo "HERMES=$HERMES" >> "$GITHUB_ENV"
+          echo "HBCDUMP=$HBCDUMP" >> "$GITHUB_ENV"
           "$HERMES" --version | tee output/hermes-version.txt
+          "$HBCDUMP" -help > output/hbcdump-help.txt 2>&1 || true
 
-      - name: Disassemble HBC and extract readable strings
+      - name: Disassemble HBC with hbcdump
         run: |
           set +e
-          "$HERMES" -dump-bytecode "$BUNDLE" > output/bytecode-disassembly.txt 2> output/hermes-errors.txt
+          "$HBCDUMP" -c="disassemble;quit" -human -out=human-mode "$BUNDLE" > output/bytecode-disassembly.txt 2> output/hbcdump-errors.txt
           STATUS=$?
           set -e
           echo "$STATUS" > output/disassembly-exit-code.txt
-          if [ "$STATUS" -ne 0 ]; then
-            echo "Hermes CLI did not accept the bundle with -dump-bytecode; captured error output."
-          fi
           strings "$BUNDLE" > output/bundle-strings.txt
           grep -Eio 'https?://[^" ]+|[A-Za-z0-9_./-]*(screen|component|navigation|login|register|profile|balance|withdraw|deposit|payment|offer|settings|api)[A-Za-z0-9_./-]*' output/bundle-strings.txt | sort -fu > output/app-symbols.txt || true
+          grep -n -Ei 'Function<|LoadConstString|Call[0-9]|CreateClosure|GetById|PutById' output/bytecode-disassembly.txt | head -5000 > output/interesting-bytecode.txt || true
           {
             echo "HBC analysis"
             cat output/bundle-type.txt
@@ -65,7 +64,12 @@ jobs:
             wc -c < output/bytecode-disassembly.txt
             echo "Readable strings:"
             wc -l < output/bundle-strings.txt
+            echo "Interesting instruction lines:"
+            wc -l < output/interesting-bytecode.txt
           } > output/summary.txt
+          if [ "$STATUS" -ne 0 ]; then
+            cat output/hbcdump-errors.txt
+          fi
 
       - name: Upload bytecode analysis
         uses: actions/upload-artifact@v4
