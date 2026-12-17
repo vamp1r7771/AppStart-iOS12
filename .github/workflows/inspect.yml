@@ -82,12 +82,7 @@ jobs:
             find "$APP/Frameworks" -maxdepth 3 \( -name '*.framework' -o -name '*.dylib' \) -print 2>/dev/null | sort
             echo
             echo "## App metadata keys"
-            /usr/bin/python3 - "$APP/Info.plist" <<'PY'
-import plistlib,sys
-p=plistlib.load(open(sys.argv[1],"rb"))
-for k in ["CFBundleIdentifier","CFBundleExecutable","CFBundleShortVersionString","CFBundleVersion","MinimumOSVersion","DTSDKName","DTXcode","DTXcodeBuild","UIRequiredDeviceCapabilities","RCTNewArchEnabled"]:
- print(f"{k}: {p.get(k)}")
-PY
+            /usr/bin/python3 -c 'import plistlib,sys; p=plistlib.load(open(sys.argv[1],"rb")); keys=["CFBundleIdentifier","CFBundleExecutable","CFBundleShortVersionString","CFBundleVersion","MinimumOSVersion","DTSDKName","DTXcode","DTXcodeBuild","UIRequiredDeviceCapabilities","RCTNewArchEnabled"]; [print(f"{k}: {p.get(k)}") for k in keys]' "$APP/Info.plist"
           } > output/runtime-analysis.txt
           echo "Inspection completed. See diagnostics.txt, hermes-files.txt and runtime-analysis.txt."
 
