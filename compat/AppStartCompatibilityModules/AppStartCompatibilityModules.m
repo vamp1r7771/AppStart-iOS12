@@ -1,0 +1,135 @@
+#import <Foundation/Foundation.h>
+#import <React/RCTBridgeModule.h>
+#import <WebKit/WebKit.h>
+#import <SystemConfiguration/SystemConfiguration.h>
+#import <ifaddrs.h>
+#import <net/if.h>
+
+static NSString * const ASDeviceIDKey = @"com.appstart.compat.device-id";
+static NSString * const ASLanguageKey = @"com.appstart.compat.language";
+static NSString * const ASMKey = @"com.appstart.compat.m";
+
+@interface ASDeviceUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASDeviceUtils
+RCT_EXPORT_MODULE(DeviceUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(getDeviceId, getDeviceIdWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  NSString *value = [[NSUserDefaults standardUserDefaults] stringForKey:ASDeviceIDKey];
+  if (value.length == 0) {
+    value = [UIDevice currentDevice].identifierForVendor.UUIDString ?: [NSUUID UUID].UUIDString;
+    [[NSUserDefaults standardUserDefaults] setObject:value forKey:ASDeviceIDKey];
+  }
+  resolve(value);
+}
+RCT_REMAP_METHOD(persistDeviceId, persistDeviceId:(NSString *)value resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  if (![value isKindOfClass:[NSString class]] || value.length == 0) {
+    reject(@"invalid_device_id", @"Device ID must be a non-empty string", nil);
+    return;
+  }
+  [[NSUserDefaults standardUserDefaults] setObject:value forKey:ASDeviceIDKey];
+  resolve(@YES);
+}
+RCT_REMAP_METHOD(resetDeviceId, resetDeviceIdWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:ASDeviceIDKey];
+  resolve(@YES);
+}
+RCT_REMAP_METHOD(getIDFV, getIDFVWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([UIDevice currentDevice].identifierForVendor.UUIDString ?: @"");
+}
+@end
+
+@interface ASVpnUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASVpnUtils
+RCT_EXPORT_MODULE(VpnUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(checkVPN, checkVPNWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  struct ifaddrs *interfaces = NULL;
+  BOOL found = NO;
+  if (getifaddrs(&interfaces) == 0) {
+    for (struct ifaddrs *item = interfaces; item != NULL; item = item->ifa_next) {
+      if (!item->ifa_name) continue;
+      NSString *name = [NSString stringWithUTF8String:item->ifa_name];
+      if ([name hasPrefix:@"utun"] || [name hasPrefix:@"ppp"] || [name hasPrefix:@"ipsec"] || [name hasPrefix:@"tun"]) {
+        found = YES;
+        break;
+      }
+    }
+    freeifaddrs(interfaces);
+  }
+  resolve(@(found));
+}
+@end
+
+@interface ASCookiesUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASCookiesUtils
+RCT_EXPORT_MODULE(CookiesUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(clearAllCookies, clearAllCookiesWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  NSHTTPCookieStorage *storage = [NSHTTPCookieStorage sharedHTTPCookieStorage];
+  for (NSHTTPCookie *cookie in storage.cookies ?: @[]) [storage deleteCookie:cookie];
+  if (@available(iOS 9.0, *)) {
+    NSSet *types = [WKWebsiteDataStore allWebsiteDataTypes];
+    [[WKWebsiteDataStore defaultDataStore] removeDataOfTypes:types
+      modifiedSince:[NSDate dateWithTimeIntervalSince1970:0]
+      completionHandler:^{ resolve(@YES); }];
+  } else {
+    resolve(@YES);
+  }
+}
+@end
+
+@interface ASLangUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASLangUtils
+RCT_EXPORT_MODULE(LangUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(getPersistedLanguage, getPersistedLanguageWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([[NSUserDefaults standardUserDefaults] stringForKey:ASLanguageKey] ?: [NSNull null]);
+}
+RCT_REMAP_METHOD(persistLanguage, persistLanguage:(NSString *)language resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  if (![language isKindOfClass:[NSString class]] || language.length == 0) {
+    reject(@"invalid_language", @"Language must be a non-empty string", nil);
+    return;
+  }
+  [[NSUserDefaults standardUserDefaults] setObject:language forKey:ASLanguageKey];
+  resolve(@YES);
+}
+@end
+
+@interface ASMUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASMUtils
+RCT_EXPORT_MODULE(MUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(getM, getMWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@([[NSUserDefaults standardUserDefaults] boolForKey:ASMKey]));
+}
+RCT_REMAP_METHOD(setM, setM:(BOOL)value resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  [[NSUserDefaults standardUserDefaults] setBool:value forKey:ASMKey];
+  resolve(@YES);
+}
+RCT_EXPORT_METHOD(resetM) {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:ASMKey];
+}
+@end
+
+@interface ASSplashUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASSplashUtils
+RCT_EXPORT_MODULE(SplashUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_EXPORT_METHOD(hideSplash) { }
+@end
+
+@interface ASNavigationUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASNavigationUtils
+RCT_EXPORT_MODULE(NavigationUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_EXPORT_METHOD(goToNativeView) { }
+RCT_EXPORT_METHOD(stayInRnView) { }
+RCT_EXPORT_METHOD(resetCurrentView) { }
+@end
