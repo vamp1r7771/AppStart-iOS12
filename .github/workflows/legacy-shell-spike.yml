@@ -26,6 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Validate AppStart native bridge contract
+        run: python3 scripts/check-native-bridge-contract.py
+
       - name: Report macOS and Xcode image
         run: |
           sw_vers
