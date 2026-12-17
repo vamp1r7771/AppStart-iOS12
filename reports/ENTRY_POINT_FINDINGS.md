@@ -71,3 +71,5 @@ The RN 0.63.4 shell does not provide the modern Codegen surface expected by this
 The recovered root component module `1275` also imports screenshot detection and clipboard helpers (modules `2698` and `2653`). The compatibility pod now registers `ScreenshotUtils` and `ClipboardUtils`. Module `1938` (text input mask) throws during evaluation if `NativeModules.RNTextInputMask` is absent; a limited fallback bridge is now registered, but it does not yet provide live caret-aware formatting while typing.
 
 These are static module/call-site findings. They identify required compatibility work; they do not demonstrate a successful integrated launch.
+
+The entry module also imports the random-values helper (module `1062`), whose native fallback explicitly calls `NativeModules.RNGetRandomValues.getRandomBase64(byteLength)` (or ExpoRandom). The compatibility pod now supplies `RNGetRandomValues` with `SecRandomCopyBytes`, returning base64-encoded secure bytes synchronously, matching that call site's contract.
