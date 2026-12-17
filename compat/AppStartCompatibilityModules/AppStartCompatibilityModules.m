@@ -159,21 +159,39 @@ RCT_EXPORT_MODULE(SplashUtils)
 RCT_EXPORT_METHOD(hideSplash) { }
 @end
 
+static NSString * const ASNavigationViewKey = @"com.appstart.compat.navigation.current-view";
+static NSString * const ASNavigationInitialLinkKey = @"com.appstart.compat.navigation.initial-link";
+
 @interface ASNavigationUtils : NSObject <RCTBridgeModule>
 @end
 @implementation ASNavigationUtils
 RCT_EXPORT_MODULE(NavigationUtils)
 + (BOOL)requiresMainQueueSetup { return NO; }
-RCT_EXPORT_METHOD(goToNativeView) { }
-RCT_EXPORT_METHOD(stayInRnView) { }
-RCT_EXPORT_METHOD(resetCurrentView) { }
+
+RCT_EXPORT_METHOD(goToNativeView) {
+  [[NSUserDefaults standardUserDefaults] setObject:@"NATIVE_VIEW" forKey:ASNavigationViewKey];
+}
+
+RCT_EXPORT_METHOD(stayInRnView) {
+  [[NSUserDefaults standardUserDefaults] setObject:@"RN_VIEW" forKey:ASNavigationViewKey];
+}
+
+RCT_EXPORT_METHOD(resetCurrentView) {
+  [[NSUserDefaults standardUserDefaults] setObject:@"RN_VIEW" forKey:ASNavigationViewKey];
+}
+
 RCT_REMAP_METHOD(getCurrentView, getCurrentViewWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve(@"RN_VIEW");
+  NSString *view = [[NSUserDefaults standardUserDefaults] stringForKey:ASNavigationViewKey];
+  resolve(view ?: @"RN_VIEW");
 }
+
 RCT_REMAP_METHOD(getInitialLink, getInitialLinkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve(@"");
+  NSString *link = [[NSUserDefaults standardUserDefaults] stringForKey:ASNavigationInitialLinkKey];
+  resolve(link ?: @"");
 }
+
 RCT_REMAP_METHOD(clearInitialLink, clearInitialLinkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:ASNavigationInitialLinkKey];
   resolve(@YES);
 }
 @end
