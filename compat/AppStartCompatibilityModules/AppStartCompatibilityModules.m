@@ -148,3 +148,53 @@ RCT_REMAP_METHOD(clearInitialLink, clearInitialLinkWithResolver:(RCTPromiseResol
   resolve(@YES);
 }
 @end
+
+
+// These modules are intentionally conservative fallbacks. They keep the JS
+// bridge callable on iOS 12; StoreKit/native app-launch behavior still needs
+// a proper implementation before those features can be considered supported.
+@interface ASAppUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASAppUtils
+RCT_EXPORT_MODULE(AppUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_EXPORT_METHOD(res) { }
+RCT_REMAP_METHOD(check, checkBundleId:(id)bundleId lsa:(id)lsa dw:(id)dw oaw:(id)oaw resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@NO);
+}
+RCT_REMAP_METHOD(shareTextFile, shareTextFile:(id)fileName htmlReport:(id)htmlReport resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@NO);
+}
+@end
+
+@interface ASStoreUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASStoreUtils
+RCT_EXPORT_MODULE(StoreUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(get, getStorefrontWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([NSNull null]);
+}
+RCT_REMAP_METHOD(getStorefrontState, getStorefrontStateWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([NSNull null]);
+}
+RCT_REMAP_METHOD(getAppleSubscription, getAppleSubscriptionWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve([NSNull null]);
+}
+RCT_REMAP_METHOD(requestPermission, requestPermissionWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@"undefined");
+}
+RCT_REMAP_METHOD(permissionState, permissionStateWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@"undefined");
+}
+@end
+
+@interface ASEmulatorDetector : NSObject <RCTBridgeModule>
+@end
+@implementation ASEmulatorDetector
+RCT_EXPORT_MODULE(EmulatorDetector)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(check, checkWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(@NO);
+}
+@end
