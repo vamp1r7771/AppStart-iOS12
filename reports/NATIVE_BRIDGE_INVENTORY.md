@@ -109,3 +109,5 @@ The RNTextInputMask fallback implements Promise-based formatting/extraction for 
 These additions are source-level implementations. They remain pending a successful CI compile because recent GitHub Actions jobs have failed before runner assignment (GitHub job metadata reports runner_id 0 and no executed steps).
 
 The `StoreUtils` storefront lookup now falls back to the device locale's country code and persists an explicitly selected active store in `NSUserDefaults`. Apple subscription and permission methods remain placeholders pending the purchase-flow API contract.
+
+The `EmulatorDetector.check` fallback now reports simulator status using `TARGET_OS_SIMULATOR` instead of hard-coding false. The legacy build workflow also no longer tries to install `lottie-ios` as an npm package; Lottie iOS is resolved through CocoaPods from the React Native Lottie podspec.
