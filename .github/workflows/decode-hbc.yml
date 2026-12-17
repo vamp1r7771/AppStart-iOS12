@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/decode-hbc.yml"\n      - "scripts/analyze-entry-graph.py"
+      - ".github/workflows/decode-hbc.yml"
+      - "scripts/analyze-entry-graph.py"
 
 permissions:
   contents: read
@@ -33,7 +34,8 @@ jobs:
         run: |
           curl -fL --retry 3 https://github.com/SymbioticSec/hermes-decomp/releases/download/v0.2.4/hermes-decomp-v0.2.4-linux-x86_64.tar.gz -o tools/hermes-decomp.tar.gz
           tar -xzf tools/hermes-decomp.tar.gz -C tools
-          find tools -maxdepth 4 -type f -printf '%p\n' | tee output/tool-files.txt
+          find tools -maxdepth 4 -type f -printf '%p
+' | tee output/tool-files.txt
           BIN="$(find tools -type f -name hermes-decomp -perm -111 | head -n 1)"
           test -n "$BIN"
           chmod +x "$BIN"
@@ -54,7 +56,8 @@ jobs:
           "$HERMES_DECOMP" dump output/main.jsbundle --kind cjs-modules > output/cjs-modules.txt 2> output/cjs-modules-errors.txt
           echo $? > output/dump-exit.txt
           set -e
-          find output/modules -type f -printf '%p %s bytes\n' | sort > output/module-files.txt
+          find output/modules -type f -printf '%p %s bytes
+' | sort > output/module-files.txt
           {
             echo "Bundle: $(cat output/bundle-type.txt)"
             echo "HBC info:"
@@ -68,7 +71,12 @@ jobs:
           } > output/summary.txt
           grep -RniE 'NativeModules|TurboModule|requireNativeComponent|Platform\.Version|react-native|expo|SwiftUI|CryptoKit|AuthenticationServices' output/modules output/decompiled.js 2>/dev/null | head -5000 > output/native-dependencies.txt || true
 
-      - name: Map app entry dependency graph\n        run: |\n          python3 scripts/analyze-entry-graph.py output/modules output\n          cat output/APP_ENTRY_COMPATIBILITY_MAP.md\n\n      - name: Upload decompilation
+      - name: Map app entry dependency graph
+        run: |
+          python3 scripts/analyze-entry-graph.py output/modules output
+          cat output/APP_ENTRY_COMPATIBILITY_MAP.md
+
+      - name: Upload decompilation
         uses: actions/upload-artifact@v4
         with:
           name: appstart-decompiled-source-analysis
