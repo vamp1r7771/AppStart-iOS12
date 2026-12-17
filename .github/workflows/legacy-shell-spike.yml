@@ -28,9 +28,12 @@ jobs:
       - name: Set up Node 16
         uses: actions/setup-node@v4
         with:
-          node-version: 16
+          node-version: 20
 
       - name: Generate React Native 0.63.4 shell
+        env:
+          YARN_IGNORE_ENGINES: '1'
+          NODE_OPTIONS: '--openssl-legacy-provider'
         run: |
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
