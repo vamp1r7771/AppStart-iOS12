@@ -40,10 +40,9 @@ for module, methods in required.items():
         elif not re.search(r"\b" + re.escape(method) + r"\b", body):
             errors.append(f"{module}: missing method export/implementation: {method}")
 
-# Guard against the previous NavigationUtils placeholder implementation. Merely
-# exporting the selectors is insufficient: AppStart reads the state back from JS.
+# Guard against the previous NavigationUtils placeholder implementation.
 navigation = re.search(
-    r"@implementation\\s+\\w+\\s+RCT_EXPORT_MODULE\\(NavigationUtils\\)(.*?)(?=\\n@implementation|\\Z)",
+    r"@implementation\s+\w+\s+RCT_EXPORT_MODULE\(NavigationUtils\)(.*?)(?=\n@implementation|\Z)",
     source,
     re.S,
 )
@@ -52,17 +51,17 @@ if navigation:
     for token, description in (
         ("ASNavigationViewKey", "persistent current-view key"),
         ("ASNavigationInitialLinkKey", "initial-link key"),
-        ("setObject:@\\"NATIVE_VIEW\\" forKey:ASNavigationViewKey", "native-view state write"),
-        ("setObject:@\\"RN_VIEW\\" forKey:ASNavigationViewKey", "RN-view state write"),
+        ('setObject:@"NATIVE_VIEW" forKey:ASNavigationViewKey', "native-view state write"),
+        ('setObject:@"RN_VIEW" forKey:ASNavigationViewKey', "RN-view state write"),
         ("stringForKey:ASNavigationViewKey", "current-view state read"),
         ("removeObjectForKey:ASNavigationInitialLinkKey", "initial-link clearing"),
     ):
-        if token not in body and token not in source:
+        if token not in body:
             errors.append(f"NavigationUtils: missing {description}")
 
 # QR callbacks are part of the recovered JS contract, not Promise methods.
 qr = re.search(
-    r"@implementation\\s+\\w+\\s+RCT_EXPORT_MODULE\\(RNQrGenerator\\)(.*?)(?=\\n@implementation|\\Z)",
+    r"@implementation\s+\w+\s+RCT_EXPORT_MODULE\(RNQrGenerator\)(.*?)(?=\n@implementation|\Z)",
     source,
     re.S,
 )
