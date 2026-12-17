@@ -2,14 +2,29 @@ name: Runner test
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/runner-test.yml"
+
+permissions:
+  contents: read
 
 jobs:
   runner-test:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
     steps:
-      - name: Confirm macOS GitHub-hosted runner starts
+      - name: Confirm hosted runner starts
         run: |
-          echo "MACOS_RUNNER_STARTED"
-          sw_vers
-          xcodebuild -version
+          echo "HOSTED_RUNNER_STARTED"
           uname -a
+          if [ "${{ matrix.runner }}" = "macos-latest" ]; then
+            sw_vers
+            xcodebuild -version
+          else
+            lsb_release -a || true
+          fi
