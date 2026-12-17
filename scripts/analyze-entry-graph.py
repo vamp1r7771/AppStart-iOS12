@@ -62,10 +62,10 @@ report = [
     "# AppStart 1.31 entry-point dependency reachability",
     "",
     f"- Extracted module files: {len(modules)}",
-    f"- Modules reachable from Metro entry module 0 (ios-app): {len(seen)}",
+    f"- Modules in the static dependency over-approximation from entry module 0 (ios-app): {len(seen)}",
     f"- Dependency edges in reachable graph: {len(edges)}",
     "",
-    "This graph is based on recovered module headers. It is a dependency map, not a claim that the decompiled files are directly buildable.",
+    "This is a conservative static over-approximation based on recovered module headers. Metro barrel modules such as react-native expose many exports through lazy getters, and this graph does not model property access or runtime execution. A module appearing here does NOT prove it executes during startup. The graph is useful for finding candidate dependencies, not for measuring the true boot path.",
     "",
     "## Compatibility hotspots in reachable modules",
 ]
@@ -80,7 +80,7 @@ for label, pattern in patterns.items():
 report += [
     "",
     "## Next porting action",
-    "Use the reachable graph to prioritize the actual startup path and its transitive imports. Keep optional analytics and diagnostics separate from boot-critical stores, navigation, storage, networking and app-specific native bridges. Replace the modern animation/native interfaces before attempting to bundle this recovered source with a legacy React Native runtime.",
+    "Use direct entry imports and verified call sites to prioritize startup work. Do not treat this conservative graph as runtime reachability. Confirm boot-critical behavior by tracing module evaluation and the root component. Keep optional analytics and diagnostics separate from storage, navigation, networking and app-specific native bridges. Replace the modern animation/native interfaces before attempting to bundle this recovered source with a legacy React Native runtime.",
 ]
 (out / "APP_ENTRY_COMPATIBILITY_MAP.md").write_text("\n".join(report) + "\n")
 print(f"Analyzed {len(seen)} reachable modules from entry module 0; wrote graph and compatibility map.")
