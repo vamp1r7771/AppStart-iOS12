@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
-          npm pkg set 'dependencies.react-native-reanimated=2.2.4' 'dependencies.react-native-gesture-handler=1.10.3' 'dependencies.@gorhom/bottom-sheet=4.0.0' 'dependencies.lottie-react-native=4.0.3' 'dependencies.lottie-ios=3.2.3' 'dependencies.react-native-device-info=8.7.0'
+          npm pkg set 'dependencies.react-native-reanimated=2.2.4' 'dependencies.react-native-gesture-handler=1.10.3' 'dependencies.@gorhom/bottom-sheet=4.0.0' 'dependencies.lottie-react-native=4.0.3' 'dependencies.lottie-ios=3.2.3' 'dependencies.react-native-device-info=8.7.0' 'dependencies.react-native-screens=2.18.1' 'dependencies.react-native-safe-area-context=3.4.1'
           node - <<'NODE'
           const fs = require('fs');
           const file = 'babel.config.js';
