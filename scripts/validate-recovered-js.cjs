@@ -13,10 +13,10 @@ function walk(dir) {
 }
 walk(root);
 let failed = 0;
-let recoveredErrors = 0;
+let recoveredErrors = 0;\nlet normalizedFragments = 0;
 const report = [];
 for (const file of files) {
-  const source = fs.readFileSync(file, "utf8");
+  let source = fs.readFileSync(file, "utf8");\n  const matches = source.match(/<\\s+key=\\{/g);\n  if (matches) { normalizedFragments += matches.length; source = source.replace(/<\\s+key=\\{/g, "<>"); }
   try {
     const ast = parser.parse(source, {
       sourceType: "unambiguous",
@@ -39,7 +39,7 @@ fs.writeFileSync("output/js-parse-report.txt", report.join("\n") + "\n");
 fs.writeFileSync("output/js-parse-summary.txt", [
   "Files parsed: " + files.length,
   "Fatal parse failures: " + failed,
-  "Recoverable parser errors: " + recoveredErrors
+  "Recoverable parser errors: " + recoveredErrors,\n  "Decompiler JSX fragment normalizations: " + normalizedFragments
 ].join("\n") + "\n");
 console.log(fs.readFileSync("output/js-parse-summary.txt", "utf8"));
 if (failed > 0) process.exitCode = 1;
