@@ -85,6 +85,19 @@ jobs:
           podfile.write_text("\n".join(filtered) + "\n")
           print("Podfile adjusted for iOS 12; Flipper disabled.")
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          podfile = Path("ios/Podfile")
+          lines = podfile.read_text().splitlines()
+          target = "target 'AppStartLegacy' do"
+          if target not in lines:
+              raise SystemExit("Could not find AppStartLegacy target in generated Podfile")
+          if not any("AppStartCompatibilityModules" in line for line in lines):
+              index = lines.index(target) + 1
+              lines.insert(index, "  pod 'AppStartCompatibilityModules', :path => '../../compat/AppStartCompatibilityModules'")
+          podfile.write_text("\n".join(lines) + "\n")
+          print("Attached AppStart iOS 12 native compatibility modules.")
+          PY
           ruby -c ios/Podfile
           cd ios
           # RN 0.63.4's glog script defaults to armv7 when CURRENT_ARCH is unset.
