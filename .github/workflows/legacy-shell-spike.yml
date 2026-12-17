@@ -54,7 +54,7 @@ jobs:
             plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
           );
           config.plugins.push('react-native-reanimated/plugin');
-          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';\\n');
+          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';' + String.fromCharCode(10));
           NODE
           npm install --legacy-peer-deps
           # React Native 0.63 Yoga uses deprecated whitespace in C++ literal operators;
