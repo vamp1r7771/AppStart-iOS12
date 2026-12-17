@@ -61,6 +61,19 @@ jobs:
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
           npm install --legacy-peer-deps
+          # React Native 0.63 Yoga uses deprecated whitespace in C++ literal operators;
+          # modern Clang treats this warning as an error under the inherited -Werror.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
+          source = header.read_text()
+          fixed, count = re.subn(r'operator""\\s+(_(?:pt|percent))', r'operator""\\1', source)
+          if count == 0:
+              raise SystemExit("Expected legacy Yoga literal operators were not found")
+          header.write_text(fixed)
+          print(f"Fixed {count} deprecated Yoga literal-operator declarations/calls.")
+          PY
           python3 - <<'PY'
           from pathlib import Path
 
