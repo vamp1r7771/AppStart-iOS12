@@ -45,3 +45,10 @@ The next viable paths are either:
 2. patch the recovered JS into a deliberate JS-driven fallback, selecting a dummy runtime and replacing UI-runtime hooks where required.
 
 This is an entry-time blocker, before AppRegistry registration, not merely a missing animation feature later in the UI.
+
+
+## JS-thread fallback prototype
+
+A reproducible patcher now exists at `scripts/patch-reanimated-js-fallback.py`. It forces the recovered Worklets wrapper onto its JS implementation, makes shareable cloning identity-based, and selects the existing dummy Reanimated proxy with immediate JS-thread scheduling. The decompilation workflow now creates a separate `modules-js-fallback` copy and runs Node syntax checks on the three changed modules; the original extracted modules remain untouched.
+
+The patch was also applied locally to the recovered module artifact. The three patched files passed Node's ES-module syntax check. This verifies the patch operation and syntax only; it does not prove that the entire AppStart dependency graph bundles or launches. Reanimated-driven interactions and animation performance will be degraded, and any APIs that require native view updates still need call-site testing.
