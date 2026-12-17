@@ -1,0 +1,76 @@
+name: Decode AppStart Hermes bytecode
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/decode-hbc.yml"
+      - "scripts/**"
+
+permissions:
+  contents: read
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download AppStart IPA
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p input extracted output hermes-tools
+          gh release download appstart-input --repo "$GITHUB_REPOSITORY" --pattern "AppStart.ipa" --dir input
+          unzip -q input/AppStart.ipa -d extracted
+          APP="$(find extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$APP"
+          test -s "$APP/main.jsbundle"
+          echo "BUNDLE=$APP/main.jsbundle" >> "$GITHUB_ENV"
+          file "$APP/main.jsbundle" | tee output/bundle-type.txt
+          xxd -l 16 "$APP/main.jsbundle" | tee output/bundle-header.txt
+
+      - name: Download Hermes 0.13.0 CLI (HBC 96 generation)
+        run: |
+          curl -fL --retry 3 https://github.com/meta/hermes/releases/download/v0.13.0/hermes-cli-linux.tar.gz -o hermes-cli.tar.gz
+          tar -xzf hermes-cli.tar.gz -C hermes-tools
+          find hermes-tools -type f -maxdepth 5 -print | sort | tee output/hermes-tool-files.txt
+          HERMES="$(find hermes-tools -type f -name hermes -perm -111 | head -n 1)"
+          if [ -z "$HERMES" ]; then
+            echo "::error::Hermes CLI executable not found in release archive"
+            exit 1
+          fi
+          echo "HERMES=$HERMES" >> "$GITHUB_ENV"
+          "$HERMES" --version | tee output/hermes-version.txt
+
+      - name: Disassemble HBC and extract readable strings
+        run: |
+          set +e
+          "$HERMES" -dump-bytecode "$BUNDLE" > output/bytecode-disassembly.txt 2> output/hermes-errors.txt
+          STATUS=$?
+          set -e
+          echo "$STATUS" > output/disassembly-exit-code.txt
+          if [ "$STATUS" -ne 0 ]; then
+            echo "Hermes CLI did not accept the bundle with -dump-bytecode; captured error output."
+          fi
+          strings "$BUNDLE" > output/bundle-strings.txt
+          grep -Eio 'https?://[^" ]+|[A-Za-z0-9_./-]*(screen|component|navigation|login|register|profile|balance|withdraw|deposit|payment|offer|settings|api)[A-Za-z0-9_./-]*' output/bundle-strings.txt | sort -fu > output/app-symbols.txt || true
+          {
+            echo "HBC analysis"
+            cat output/bundle-type.txt
+            cat output/hermes-version.txt
+            echo "Disassembly exit code: $STATUS"
+            echo "Disassembly bytes:"
+            wc -c < output/bytecode-disassembly.txt
+            echo "Readable strings:"
+            wc -l < output/bundle-strings.txt
+          } > output/summary.txt
+
+      - name: Upload bytecode analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-hermes-bytecode-analysis
+          path: output/
+          if-no-files-found: error
+          retention-days: 14
