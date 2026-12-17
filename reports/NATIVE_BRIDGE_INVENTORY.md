@@ -112,3 +112,8 @@ These additions are source-level implementations. They remain pending a successf
 The `StoreUtils` storefront lookup now falls back to the device locale's country code and persists an explicitly selected active store in `NSUserDefaults`. Apple subscription and permission methods remain placeholders pending the purchase-flow API contract.
 
 The `EmulatorDetector.check` fallback now reports simulator status using `TARGET_OS_SIMULATOR` instead of hard-coding false. The legacy build workflow also no longer tries to install `lottie-ios` as an npm package; Lottie iOS is resolved through CocoaPods from the React Native Lottie podspec.
+
+
+## QR bridge implementation
+
+RNQrGenerator.generate now uses Core Image's CIQRCodeGenerator to create PNG QR images, returning a temporary-file URI (and PNG base64 data). RNQrGenerator.detect uses CIDetectorTypeQRCode to decode QR payloads from base64 images or local file URIs. Both APIs use the callback shape recovered from the JS wrapper. Remote image URLs are not downloaded by this fallback. The bridge requires CoreImage and still needs a successful device build/runtime test.
