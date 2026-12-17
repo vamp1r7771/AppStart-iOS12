@@ -1,4 +1,5 @@
 name: iOS 12 legacy React Native build spike
+# Retry queued macOS runner allocation.
 
 on:
   workflow_dispatch:
