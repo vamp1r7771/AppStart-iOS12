@@ -133,7 +133,10 @@ RCT_REMAP_METHOD(persistLanguage, persistLanguage:(NSString *)language resolver:
 RCT_EXPORT_MODULE(MUtils)
 + (BOOL)requiresMainQueueSetup { return NO; }
 RCT_REMAP_METHOD(getM, getMWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve(@([[NSUserDefaults standardUserDefaults] boolForKey:ASMKey]));
+  // AppStart distinguishes an unset value (null) from an explicit false.
+  // Returning NO for a missing key skips the initial device-registration flow.
+  id value = [[NSUserDefaults standardUserDefaults] objectForKey:ASMKey];
+  resolve(value ?: [NSNull null]);
 }
 RCT_REMAP_METHOD(setM, setM:(BOOL)value resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   [[NSUserDefaults standardUserDefaults] setBool:value forKey:ASMKey];
