@@ -27,6 +27,11 @@ jobs:
           ls -lh input/AppStart.ipa
           shasum -a 256 input/AppStart.ipa
 
+      - name: Install inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm
+
       - name: Extract and inspect
         run: |
           mkdir -p output extracted
@@ -34,7 +39,7 @@ jobs:
           APP="$(find extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
           if [ -z "$APP" ]; then echo "::error::No .app found inside IPA"; exit 1; fi
           echo "APP=$APP" >> "$GITHUB_ENV"
-          python3 -c 'import plistlib,sys; print(plistlib.dumps(plistlib.load(open(sys.argv[1], "rb")).decode("utf-8"), sort_keys=True))' "$APP/Info.plist" > output/Info.plist.txt
+          python3 -c 'import plistlib,sys; print(plistlib.dumps(plistlib.load(open(sys.argv[1], "rb")), sort_keys=True).decode("utf-8"))' "$APP/Info.plist" > output/Info.plist.txt
           {
             echo "## IPA"
             ls -lh input/AppStart.ipa
