@@ -102,6 +102,7 @@ The compatibility pod also now implements:
 - `RNVersionNumber` using the app's `Info.plist` version, build and bundle identifier.
 - `RNGetRandomValues` using `SecRandomCopyBytes` and base64 encoding, for the app's cryptographic random-values polyfill.
 - `AppUtils.res` reloads the RN bridge, and `AppUtils.shareTextFile` writes the HTML report to a temporary file and presents the iOS share sheet.
+- `AppUtils.check` now attempts to launch the requested installed bundle ID through the dynamically resolved iOS 12 `LSApplicationWorkspace` API on the main thread; it returns `false` when the workspace, app proxy, or launch selector is unavailable. This private LaunchServices call still needs an on-device jailbreak test.
 - `ScreenshotUtils` as an `RCTEventEmitter`, forwarding `UIApplicationUserDidTakeScreenshotNotification` as `SCREENSHOT_DETECTION_EVENT`.
 
 The RNTextInputMask fallback implements Promise-based formatting/extraction for common digit, letter and alphanumeric mask tokens and registers setMask so the JS wrapper does not fail at module lookup. Its setMask method does not yet attach the upstream caret-aware UITextField delegate, so live formatting while typing remains incomplete.
