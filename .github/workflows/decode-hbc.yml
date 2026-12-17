@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - ".github/workflows/decode-hbc.yml"
+      - ".github/workflows/decode-hbc.yml"\n      - "scripts/analyze-entry-graph.py"
 
 permissions:
   contents: read
@@ -68,7 +68,7 @@ jobs:
           } > output/summary.txt
           grep -RniE 'NativeModules|TurboModule|requireNativeComponent|Platform\.Version|react-native|expo|SwiftUI|CryptoKit|AuthenticationServices' output/modules output/decompiled.js 2>/dev/null | head -5000 > output/native-dependencies.txt || true
 
-      - name: Upload decompilation
+      - name: Map app entry dependency graph\n        run: |\n          python3 scripts/analyze-entry-graph.py output/modules output\n          cat output/APP_ENTRY_COMPATIBILITY_MAP.md\n\n      - name: Upload decompilation
         uses: actions/upload-artifact@v4
         with:
           name: appstart-decompiled-source-analysis
