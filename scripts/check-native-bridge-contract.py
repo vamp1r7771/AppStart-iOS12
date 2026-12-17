@@ -12,6 +12,7 @@ required = {
     "CookiesUtils": {"clearAllCookies"},
     "LangUtils": {"getPersistedLanguage", "persistLanguage"},
     "MUtils": {"getM", "setM", "resetM"},
+    "SplashUtils": {"hideSplash"},
     "NavigationUtils": {"goToNativeView", "stayInRnView", "resetCurrentView", "getCurrentView", "getInitialLink", "clearInitialLink"},
     "AppUtils": {"res", "check", "shareTextFile"},
     "StoreUtils": {"get", "getStorefrontState", "setActiveStore", "getAppleSubscription", "requestPermission", "permissionState"},
