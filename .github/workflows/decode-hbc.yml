@@ -9,6 +9,7 @@ on:
       - "scripts/analyze-reanimated-usage.py"
       - "scripts/patch-reanimated-js-fallback.py"
       - "scripts/patch-legacy-lottie-component.py"
+      - "scripts/restore-decompiler-interop-helper.py"
 
 permissions:
   contents: read
@@ -84,6 +85,8 @@ jobs:
           set -euo pipefail
           cp -a output/modules output/modules-js-fallback
           python3 scripts/patch-reanimated-js-fallback.py output/modules-js-fallback
+          python3 scripts/restore-decompiler-interop-helper.py output/modules-js-fallback
+          node --input-type=module --check < output/modules-js-fallback/module_1.js
           for module in module_1684.js module_1683.js module_1698.js; do
             node --input-type=module --check < "output/modules-js-fallback/$module"
           done
