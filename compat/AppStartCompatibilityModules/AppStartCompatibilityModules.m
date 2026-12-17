@@ -226,16 +226,28 @@ RCT_REMAP_METHOD(shareTextFile, shareTextFile:(id)fileName htmlReport:(id)htmlRe
 }
 @end
 
+static NSString *ASStoreCountryCode(void) {
+  NSString *country = [[NSLocale currentLocale] objectForKey:NSLocaleCountryCode];
+  return country.length > 0 ? country.lowercaseString : @"us";
+}
 @interface ASStoreUtils : NSObject <RCTBridgeModule>
 @end
 @implementation ASStoreUtils
 RCT_EXPORT_MODULE(StoreUtils)
 + (BOOL)requiresMainQueueSetup { return NO; }
 RCT_REMAP_METHOD(get, getStorefrontWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve([NSNull null]);
+  NSString *active = [[NSUserDefaults standardUserDefaults] stringForKey:@"com.appstart.compat.active-store"];
+  resolve(active ?: ASStoreCountryCode());
 }
 RCT_REMAP_METHOD(getStorefrontState, getStorefrontStateWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  resolve([NSNull null]);
+  NSString *country = ASStoreCountryCode();
+  NSString *active = [[NSUserDefaults standardUserDefaults] stringForKey:@"com.appstart.compat.active-store"];
+  resolve(@{ @"current": active ?: country, @"currentCountry": country, @"latestUpdate": @"" });
+}
+RCT_EXPORT_METHOD(setActiveStore:(NSString *)store) {
+  if ([store isKindOfClass:[NSString class]] && store.length > 0) {
+    [[NSUserDefaults standardUserDefaults] setObject:store.lowercaseString forKey:@"com.appstart.compat.active-store"];
+  }
 }
 RCT_REMAP_METHOD(getAppleSubscription, getAppleSubscriptionWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   resolve([NSNull null]);
