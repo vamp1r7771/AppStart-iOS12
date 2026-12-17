@@ -1,0 +1,28 @@
+# Reanimated / Worklets version findings — AppStart 1.31
+
+## Confirmed from recovered Hermes modules
+
+- Reanimated JavaScript version: **3.19.5**.
+- Evidence: extracted Metro module **1699**, named `jsVersion`, exports `jsVersion = "3.19.5"`.
+- Reanimated native module lookup: module **1688** calls `TurboModuleRegistry.get("ReanimatedModule")`.
+- Worklets native module lookup: module **1689** calls `TurboModuleRegistry.get("WorkletsModule")`.
+- Reanimated startup module **1668** calls `initializeUIRuntime(ReanimatedModule.ReanimatedModule)` while the Reanimated barrel is evaluated.
+- Native wrapper modules **1685** and **1698** require the Worklets/Reanimated native proxies and throw if those proxies are not installed.
+- Module **3138** contains an explicit feature branch for `Platform.constants.reactNativeVersion.minor >= 82`. This proves the bundle contains an RN 0.82+ compatibility path; it does **not** by itself prove the exact RN version used to build the IPA.
+
+## Port implications
+
+1. The original app is not using a plain legacy NativeModules-only Reanimated interface. Its JS expects ReanimatedModule and WorkletsModule through TurboModuleRegistry.
+2. A fake module that merely returns an object, or a no-op Worklets shim, will fail when UI runtime initialization or worklet scheduling is reached.
+3. Reanimated 3.19.5 must not be mechanically downgraded to Reanimated 2.x while keeping this recovered JS unchanged. The API and native initialization contracts differ.
+4. The current RN 0.63.4 shell proves only that a basic arm64/iOS 12 React Native project can compile. It does not prove that this AppStart bundle can run in it.
+5. The practical route is a source-level port: reconstruct/validate app JS, move it onto the selected iOS-12-compatible RN generation, and replace or adapt Reanimated/Worklets, gesture-handler and bottom-sheet dependencies as a matched set. The bundle must then be rebuilt with a compatible Metro/Hermes toolchain (or JSC if selected).
+
+## Remaining unknowns
+
+- Exact React Native version from the original binary.
+- Exact native Worklets/Reanimated pod versions and their native compile-time configuration.
+- Which Reanimated APIs are actually exercised on the initial screen versus optional screens.
+- Whether the recovered JS can be reconstructed into valid source without manual repairs beyond the known parser errors.
+
+These unknowns must be resolved before selecting replacement pod versions or claiming an integrated build.
