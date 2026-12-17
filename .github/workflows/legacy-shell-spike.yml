@@ -94,6 +94,8 @@ jobs:
           npx react-native --version
 
       - name: Build arm64 iOS app without signing
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
         run: |
           set -euo pipefail
           cd AppStartLegacy/ios
