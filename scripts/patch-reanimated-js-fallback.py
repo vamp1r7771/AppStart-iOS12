@@ -67,7 +67,7 @@ def main() -> None:
     source = replace_once(
         source,
         "export function createNativeReanimatedModule() {\n  const tmp = new closure_8();\n  return tmp;\n}",
-        "export function createNativeReanimatedModule() {\n  try { return new closure_8(); } catch (error) { return new closure_9(); }\n}",
+        "export function createNativeReanimatedModule() {\n  return new closure_9();\n}",
         "Reanimated native-to-JS fallback",
     )
     path.write_text(source)
