@@ -295,3 +295,75 @@ RCT_EXPORT_MODULE(ScreenshotUtils)
   [self sendEventWithName:@"SCREENSHOT_DETECTION_EVENT" body:@{}];
 }
 @end
+
+
+// Lightweight iOS 12 fallback for the AppStart text-mask bridge.
+// It supports the common digit/letter/alphanumeric notation for formatting
+// and extraction. setMask is deliberately a no-op: live caret-aware editing
+// still requires the upstream InputMask UITextField delegate integration.
+static BOOL ASMaskCharacterMatches(unichar value, unichar token) {
+  NSCharacterSet *set = nil;
+  switch (token) {
+    case '0': case '9': set = [NSCharacterSet decimalDigitCharacterSet]; break;
+    case 'A': case 'a': set = [NSCharacterSet letterCharacterSet]; break;
+    case '*': set = [NSCharacterSet alphanumericCharacterSet]; break;
+    default: return value == token;
+  }
+  return [set characterIsMember:value];
+}
+
+static NSString *ASMaskText(NSString *input, NSString *format) {
+  if (![input isKindOfClass:[NSString class]] || ![format isKindOfClass:[NSString class]]) return @"";
+  NSMutableString *raw = [NSMutableString string];
+  for (NSUInteger i = 0; i < input.length; i++) {
+    unichar ch = [input characterAtIndex:i];
+    if ([[NSCharacterSet alphanumericCharacterSet] characterIsMember:ch]) {
+      [raw appendFormat:@"%C", ch];
+    }
+  }
+  NSMutableString *output = [NSMutableString string];
+  NSUInteger inputIndex = 0;
+  BOOL inMask = NO;
+  for (NSUInteger i = 0; i < format.length; i++) {
+    unichar ch = [format characterAtIndex:i];
+    if (ch == '[') { inMask = YES; continue; }
+    if (ch == ']') { inMask = NO; continue; }
+    if (inMask && (ch == '0' || ch == '9' || ch == 'A' || ch == 'a' || ch == '*')) {
+      while (inputIndex < raw.length) {
+        unichar candidate = [raw characterAtIndex:inputIndex++];
+        if (ASMaskCharacterMatches(candidate, ch)) {
+          [output appendFormat:@"%C", candidate];
+          break;
+        }
+      }
+      continue;
+    }
+    if (!inMask && inputIndex < raw.length) {
+      [output appendFormat:@"%C", ch];
+    }
+  }
+  return output;
+}
+
+@interface ASRNTextInputMask : NSObject <RCTBridgeModule>
+@end
+@implementation ASRNTextInputMask
+RCT_EXPORT_MODULE(RNTextInputMask)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(mask, maskWithFormat:(NSString *)format inputValue:(NSString *)inputValue autocomplete:(BOOL)autocomplete resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  resolve(ASMaskText(inputValue ?: @"", format ?: @""));
+}
+RCT_REMAP_METHOD(unmask, unmaskWithFormat:(NSString *)format inputValue:(NSString *)inputValue autocomplete:(BOOL)autocomplete resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  NSMutableString *value = [NSMutableString string];
+  NSString *source = [inputValue isKindOfClass:[NSString class]] ? inputValue : @"";
+  for (NSUInteger i = 0; i < source.length; i++) {
+    unichar ch = [source characterAtIndex:i];
+    if ([[NSCharacterSet alphanumericCharacterSet] characterIsMember:ch]) [value appendFormat:@"%C", ch];
+  }
+  resolve(value);
+}
+RCT_EXPORT_METHOD(setMask:(nonnull NSNumber *)reactNode mask:(NSString *)format options:(NSDictionary *)options) {
+  // TextInput remains usable; native live-formatting/caret management is not
+  // emulated here. The JS wrapper still uses mask/unmask for initial values.
+}
+@end
