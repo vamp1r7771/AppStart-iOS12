@@ -11,15 +11,15 @@ files = list(root.glob("*.js"))
 modules = {}
 for path in files:
     text = path.read_text(errors="replace")
-    mid = re.search(r"^// Module ID: (\\d+)", text, re.M)
+    mid = re.search(r"^// Module ID: (\d+)", text, re.M)
     if not mid:
         continue
-    deps = re.search(r"^// Dependencies: \\[([^]]*)\\]", text, re.M)
+    deps = re.search(r"^// Dependencies: \[([^]]*)\]", text, re.M)
     name = re.search(r"^// Name: (.+)$", text, re.M)
     modules[int(mid.group(1))] = {
         "file": path.name,
         "name": name.group(1).strip() if name else path.stem,
-        "deps": [int(x) for x in re.findall(r"\\d+", deps.group(1))] if deps else [],
+        "deps": [int(x) for x in re.findall(r"\d+", deps.group(1))] if deps else [],
         "text": text,
     }
 
