@@ -9,18 +9,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: appstart-ios12-legacy-shell
+  cancel-in-progress: true
+
 jobs:
   legacy-shell:
-    runs-on: macos-13
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 14.3.1
+      - name: Select available Xcode
         run: |
-          if [ -d /Applications/Xcode_14.3.1.app ]; then
-            sudo xcode-select -s /Applications/Xcode_14.3.1.app/Contents/Developer
-          fi
           xcodebuild -version
           xcodebuild -showsdks
 
@@ -34,9 +35,9 @@ jobs:
           npx --yes @react-native-community/cli@4.14.0 init AppStartLegacy --version 0.63.4 --skip-install
           cd AppStartLegacy
           npm install --legacy-peer-deps
-          ruby -0pi -e "gsub(/platform :ios, ['\"]10\.0['\"]/, \"platform :ios, '12.0'\")" ios/Podfile
-          ruby -0pi -e "gsub(/^.*use_flipper!.*\n/, '')" ios/Podfile
-          ruby -0pi -e "gsub(/^.*FlipperConfiguration.*\n/, '')" ios/Podfile
+          ruby -0pi -e "gsub(/platform :ios, ['\\"]10\\.0['\\"]/, \\"platform :ios, '12.0'\\")" ios/Podfile
+          ruby -0pi -e "gsub(/^.*use_flipper!.*\\n/, '')" ios/Podfile
+          ruby -0pi -e "gsub(/^.*FlipperConfiguration.*\\n/, '')" ios/Podfile
           cd ios
           pod install --repo-update
           cd ..
@@ -45,16 +46,17 @@ jobs:
       - name: Build arm64 iOS app without signing
         run: |
           cd AppStartLegacy/ios
-          xcodebuild \
-            -workspace AppStartLegacy.xcworkspace \
-            -scheme AppStartLegacy \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath ../derived \
-            ARCHS=arm64 \
-            IPHONEOS_DEPLOYMENT_TARGET=12.0 \
-            CODE_SIGNING_ALLOWED=NO \
+          set -o pipefail
+          xcodebuild \\
+            -workspace AppStartLegacy.xcworkspace \\
+            -scheme AppStartLegacy \\
+            -configuration Release \\
+            -sdk iphoneos \\
+            -destination 'generic/platform=iOS' \\
+            -derivedDataPath ../derived \\
+            ARCHS=arm64 \\
+            IPHONEOS_DEPLOYMENT_TARGET=12.0 \\
+            CODE_SIGNING_ALLOWED=NO \\
             build | tee ../build.log
 
       - name: Inspect built binary
@@ -78,5 +80,3 @@ jobs:
             AppStartLegacy/derived/Build/Products/Release-iphoneos/*.app
           if-no-files-found: error
           retention-days: 14
-
-# Triggered for the first legacy toolchain build attempt.
