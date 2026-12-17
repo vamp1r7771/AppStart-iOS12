@@ -7,6 +7,10 @@ on:
       - ".github/workflows/legacy-shell-spike.yml"
       - "compat/AppStartCompatibilityModules/**"
 
+concurrency:
+  group: appstart-ios12-legacy-shell
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
