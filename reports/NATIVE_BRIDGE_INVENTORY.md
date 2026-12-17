@@ -7,6 +7,10 @@ This inventory is derived from the recovered JavaScript module tree. It lists na
 - DeviceUtils: getDeviceId, getIDFV, getTrackingId, persistDeviceId, resetDeviceId
 - EmulatorDetector: check
 - IdfaUtils: getIdfa, getIdfaStatus, requestIdfaStatus (implemented for iOS 12 via AdSupport; iOS 12 has no per-app ATT prompt)
+- ClipboardUtils: setString, getString (implemented with UIPasteboard)
+- RNI18n: getLanguages, languages (implemented from NSLocale.preferredLanguages)
+- RNVersionNumber: appVersion, buildVersion, bundleIdentifier (implemented from Info.plist)
+- ScreenshotUtils: SCREENSHOT_DETECTION_EVENT (implemented with UIApplicationUserDidTakeScreenshotNotification)
 - LangUtils: used for language/device localization
 - MUtils: resetM
 - NavigationUtils: goToNativeView, resetCurrentView, stayInRnView
@@ -15,7 +19,6 @@ This inventory is derived from the recovered JavaScript module tree. It lists na
 - VpnUtils: checkVPN
 - CookiesUtils: cookie-related bridge
 - ClipboardUtils: setString
-- ScreenshotUtils: screenshot event bridge
 - RNQrGenerator: detect, generate
 - RNI18n: getLanguages, languages
 - RNTextInputMask: mask, setMask, unmask
@@ -87,3 +90,14 @@ Do not implement these as empty no-op modules blindly. Several calls return valu
 ## IDFA bridge implementation note
 
 The compatibility pod now includes IdfaUtils backed by AdSupport. On iOS 12, getIdfa returns the advertising identifier only when the system-wide Limit Ad Tracking setting permits it; getIdfaStatus and requestIdfaStatus report allowed/denied from that same system setting. iOS 12 does not provide the per-app App Tracking Transparency prompt introduced in iOS 14, so requestIdfaStatus intentionally does not fabricate a prompt or authorization. This implementation still requires the macOS build to confirm the framework linkage and method export.
+
+
+## Additional bridge implementations
+
+The compatibility pod also now implements:
+- `ClipboardUtils` using `UIPasteboard` (`setString` and Promise-based `getString`).
+- `RNI18n` using `NSLocale preferredLanguages` for both exported `languages` and `getLanguages`.
+- `RNVersionNumber` using the app's `Info.plist` version, build and bundle identifier.
+- `ScreenshotUtils` as an `RCTEventEmitter`, forwarding `UIApplicationUserDidTakeScreenshotNotification` as `SCREENSHOT_DETECTION_EVENT`.
+
+These additions are source-level implementations. They remain pending a successful CI compile because recent GitHub Actions jobs have failed before runner assignment (GitHub job metadata reports runner_id 0 and no executed steps).
