@@ -68,7 +68,7 @@ jobs:
           import re
           header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
           source = header.read_text()
-          fixed, count = re.subn(r'operator""\\s+(_(?:pt|percent))', r'operator""\\1', source)
+          fixed, count = re.subn(r'operator""\s+(_(?:pt|percent))', r'operator""\1', source)
           if count == 0:
               raise SystemExit("Expected legacy Yoga literal operators were not found")
           header.write_text(fixed)
