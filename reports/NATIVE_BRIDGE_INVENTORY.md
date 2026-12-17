@@ -56,3 +56,29 @@ The current bundle references TurboModuleRegistry and Worklets APIs. React Nativ
 2. replacement UI/animation implementations that remove dependencies on modern Reanimated/Worklets.
 
 App-specific methods should be reconstructed from their call sites, then implemented in Objective-C/Objective-C++ or Swift constrained to iOS 12 APIs. Optional analytics and diagnostics are candidates for temporary no-op adapters during the first bootable build.
+
+## Additional method-level call-site evidence
+
+The following method names were verified in the recovered Metro modules. This is a JS call-site inventory; native argument types, return types and side effects still need confirmation against the original native binary or runtime behavior.
+
+| Native module | Recovered methods | Example call-site modules |
+|---|---|---|
+| AppUtils | `check`, `res`, `shareTextFile` | 1368, 2651, 2652 |
+| DeviceUtils | `getDeviceId`, `persistDeviceId`, `resetDeviceId`, `getIDFV`, `getTrackingId` | 1306, 1311, 1320, 1357, 2623 |
+| StoreUtils | `get`, `getStorefrontState`, `getAppleSubscription`, `requestPermission`, `permissionState` | 1370 |
+| NavigationUtils | `goToNativeView`, `stayInRnView`, `resetCurrentView` | 2696 |
+| VpnUtils | `checkVPN` | 1159 |
+| CookiesUtils | `clearAllCookies` | 1163 |
+| IdfaUtils | `getIdfa`, `getIdfaStatus`, `requestIdfaStatus` | 1308 |
+| EmulatorDetector | `check` | 1152 |
+| LangUtils | `persistLanguage` (guarded call site); `getPersistedLanguage` is referenced through a persisted-language path | 1371 |
+| MUtils | `resetM`, `getM`, `setM` | 1319 |
+| SplashUtils | `hideSplash` | 3450 |
+
+### Porting priority
+
+1. **Boot and session essentials:** `DeviceUtils`, `NavigationUtils`, `SplashUtils`, `VpnUtils`, `CookiesUtils`, and language persistence.
+2. **Application functionality:** `StoreUtils`, `AppUtils`, QR generation, clipboard and screenshot bridges.
+3. **Can be stubbed temporarily only if guarded by JS:** attribution/IDFA, emulator detection and analytics. Confirm each call path before stubbing.
+
+Do not implement these as empty no-op modules blindly. Several calls return values used by login, device identity, storefront selection or navigation; incorrect defaults can prevent the app from functioning even if the process launches.
