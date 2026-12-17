@@ -42,7 +42,7 @@ jobs:
             plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
           );
           config.plugins.push('react-native-reanimated/plugin');
-          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';\\n');
+          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + ';\n');
           NODE
           npm install --legacy-peer-deps
 
@@ -52,15 +52,15 @@ jobs:
           header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
           if header.exists():
               source = header.read_text()
-              fixed, count = re.subn(r'operator""\\s+(_(?:pt|percent))', r'operator""\\1', source)
+              fixed, count = re.subn(r'operator""\s+(_(?:pt|percent))', r'operator""\1', source)
               header.write_text(fixed)
               print(f"Yoga literal operator fixes: {count}")
           yoga_cpp = Path("node_modules/react-native/ReactCommon/yoga/yoga/Yoga.cpp")
           if yoga_cpp.exists():
               source = yoga_cpp.read_text()
               fixed, count = re.subn(
-                  r'(node->getLayout\\(\\)\\.hadOverflow\\(\\))\\s*\\|\\s*(currentRelativeChild->getLayout\\(\\)\\.hadOverflow\\(\\))',
-                  r'\\1 || \\2', source)
+                  r'(node->getLayout\(\)\.hadOverflow\(\))\s*\|\s*(currentRelativeChild->getLayout\(\)\.hadOverflow\(\))',
+                  r'\1 || \2', source)
               yoga_cpp.write_text(fixed)
               print(f"Yoga boolean fixes: {count}")
           PY
@@ -83,7 +83,7 @@ jobs:
               out.append(line)
           if not platform_found:
               raise SystemExit("Could not locate iOS platform declaration")
-          podfile.write_text("\\n".join(out) + "\\n")
+          podfile.write_text("\n".join(out) + "\n")
           PY
 
           cd ios
@@ -96,16 +96,16 @@ jobs:
         run: |
           set -euo pipefail
           cd AppStartRN072/ios
-          xcodebuild \\
-            -workspace AppStartRN072.xcworkspace \\
-            -scheme AppStartRN072 \\
-            -configuration Release \\
-            -sdk iphoneos \\
-            -destination 'generic/platform=iOS' \\
-            -derivedDataPath ../derived \\
-            ARCHS=arm64 \\
-            IPHONEOS_DEPLOYMENT_TARGET=12.4 \\
-            CODE_SIGNING_ALLOWED=NO \\
+          xcodebuild \
+            -workspace AppStartRN072.xcworkspace \
+            -scheme AppStartRN072 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../derived \
+            ARCHS=arm64 \
+            IPHONEOS_DEPLOYMENT_TARGET=12.4 \
+            CODE_SIGNING_ALLOWED=NO \
             build | tee ../build.log
 
       - name: Verify binary and upload evidence
