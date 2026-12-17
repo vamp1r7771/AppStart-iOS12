@@ -26,7 +26,7 @@ def main() -> None:
     source = path.read_text()
     source = replace_once(
         source,
-        'const reanimatedError = new JSWorklets(dependencyMap[3]).ReanimatedError("makeShareableClone should never be called in JSWorklets.");\\n      throw reanimatedError;',
+        'const reanimatedError = new JSWorklets(dependencyMap[3]).ReanimatedError("makeShareableClone should never be called in JSWorklets.");\n      throw reanimatedError;',
         "return arg0;",
         "JSWorklets.makeShareableClone",
     )
@@ -36,7 +36,7 @@ def main() -> None:
     source = path.read_text()
     source = replace_once(
         source,
-        'if (_mod1673.shouldBeUseWeb()) {\\n  jSWorkletsModule = _mod1684.createJSWorkletsModule();\\n} else {\\n  jSWorkletsModule = _mod1685.createNativeWorkletsModule();\\n}',
+        'if (_mod1673.shouldBeUseWeb()) {\n  jSWorkletsModule = _mod1684.createJSWorkletsModule();\n} else {\n  jSWorkletsModule = _mod1685.createNativeWorkletsModule();\n}',
         "jSWorkletsModule = _mod1684.createJSWorkletsModule();",
         "WorkletsModule selection",
     )
@@ -46,19 +46,19 @@ def main() -> None:
     source = path.read_text()
     replacements = [
         (
-            "value: function scheduleOnUI() {\\n\\n    }",
+            "value: function scheduleOnUI() {\n\n    }",
             'value: function scheduleOnUI(worklet) { if (typeof worklet === "function") worklet(); }',
         ),
         (
-            "value: function executeOnUIRuntimeSync() {\\n      return null;\\n    }",
+            "value: function executeOnUIRuntimeSync() {\n      return null;\n    }",
             'value: function executeOnUIRuntimeSync(worklet) { return typeof worklet === "function" ? worklet() : null; }',
         ),
         (
-            "value: function createWorkletRuntime() {\\n      return null;\\n    }",
+            "value: function createWorkletRuntime() {\n      return null;\n    }",
             "value: function createWorkletRuntime() { return {}; }",
         ),
         (
-            "value: function scheduleOnRuntime() {\\n\\n    }",
+            "value: function scheduleOnRuntime() {\n\n    }",
             'value: function scheduleOnRuntime(runtime, worklet) { if (typeof worklet === "function") worklet(); }',
         ),
     ]
@@ -66,8 +66,8 @@ def main() -> None:
         source = replace_once(source, old, new, "DummyReanimatedModuleProxy method")
     source = replace_once(
         source,
-        "export function createNativeReanimatedModule() {\\n  const tmp = new closure_8();\\n  return tmp;\\n}",
-        "export function createNativeReanimatedModule() {\\n  try { return new closure_8(); } catch (error) { return new closure_9(); }\\n}",
+        "export function createNativeReanimatedModule() {\n  const tmp = new closure_8();\n  return tmp;\n}",
+        "export function createNativeReanimatedModule() {\n  try { return new closure_8(); } catch (error) { return new closure_9(); }\n}",
         "Reanimated native-to-JS fallback",
     )
     path.write_text(source)
