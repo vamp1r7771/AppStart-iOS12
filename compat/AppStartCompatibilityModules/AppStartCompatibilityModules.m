@@ -3,6 +3,7 @@
 #import <React/RCTBridgeModule.h>
 #import <WebKit/WebKit.h>
 #import <SystemConfiguration/SystemConfiguration.h>
+#import <AdSupport/AdSupport.h>
 #import <ifaddrs.h>
 #import <net/if.h>
 
@@ -42,6 +43,27 @@ RCT_REMAP_METHOD(getTrackingId, getTrackingIdWithResolver:(RCTPromiseResolveBloc
   // The original bridge exposes a tracking identifier. IDFV is the closest
   // stable, non-advertising identifier available on iOS 12 without IDFA consent.
   resolve([UIDevice currentDevice].identifierForVendor.UUIDString ?: @"");
+}
+@end
+
+
+@interface ASIdfaUtils : NSObject <RCTBridgeModule>
+@end
+@implementation ASIdfaUtils
+RCT_EXPORT_MODULE(IdfaUtils)
++ (BOOL)requiresMainQueueSetup { return NO; }
+RCT_REMAP_METHOD(getIdfa, getIdfaWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  ASIdentifierManager *manager = [ASIdentifierManager sharedManager];
+  NSString *identifier = manager.isAdvertisingTrackingEnabled ? manager.advertisingIdentifier.UUIDString : @"";
+  resolve(identifier ?: @"");
+}
+RCT_REMAP_METHOD(getIdfaStatus, getIdfaStatusWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  // iOS 12 has no App Tracking Transparency prompt; respect Limit Ad Tracking.
+  resolve([ASIdentifierManager sharedManager].isAdvertisingTrackingEnabled ? @"allowed" : @"denied");
+}
+RCT_REMAP_METHOD(requestIdfaStatus, requestIdfaStatusWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  // There is no per-app tracking authorization prompt before iOS 14.
+  resolve([ASIdentifierManager sharedManager].isAdvertisingTrackingEnabled ? @"allowed" : @"denied");
 }
 @end
 
