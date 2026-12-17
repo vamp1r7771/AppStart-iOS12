@@ -6,7 +6,7 @@ This inventory is derived from the recovered JavaScript module tree. It lists na
 - AppUtils: check, res, shareTextFile
 - DeviceUtils: getDeviceId, getIDFV, getTrackingId, persistDeviceId, resetDeviceId
 - EmulatorDetector: check
-- IdfaUtils: referenced from the app's device/privacy utility flow
+- IdfaUtils: getIdfa, getIdfaStatus, requestIdfaStatus (implemented for iOS 12 via AdSupport; iOS 12 has no per-app ATT prompt)
 - LangUtils: used for language/device localization
 - MUtils: resetM
 - NavigationUtils: goToNativeView, resetCurrentView, stayInRnView
@@ -71,6 +71,7 @@ The following method names were verified in the recovered Metro modules. This is
 | CookiesUtils | `clearAllCookies` | 1163 |
 | IdfaUtils | `getIdfa`, `getIdfaStatus`, `requestIdfaStatus` | 1308 |
 | EmulatorDetector | `check` | 1152 |
+| IdfaUtils | `getIdfa`, `getIdfaStatus`, `requestIdfaStatus` | 1308, 1305 |
 | LangUtils | `persistLanguage` (guarded call site); `getPersistedLanguage` is referenced through a persisted-language path | 1371 |
 | MUtils | `resetM`, `getM`, `setM` | 1319 |
 | SplashUtils | `hideSplash` | 3450 |
@@ -82,3 +83,7 @@ The following method names were verified in the recovered Metro modules. This is
 3. **Can be stubbed temporarily only if guarded by JS:** attribution/IDFA, emulator detection and analytics. Confirm each call path before stubbing.
 
 Do not implement these as empty no-op modules blindly. Several calls return values used by login, device identity, storefront selection or navigation; incorrect defaults can prevent the app from functioning even if the process launches.
+
+## IDFA bridge implementation note
+
+The compatibility pod now includes IdfaUtils backed by AdSupport. On iOS 12, getIdfa returns the advertising identifier only when the system-wide Limit Ad Tracking setting permits it; getIdfaStatus and requestIdfaStatus report allowed/denied from that same system setting. iOS 12 does not provide the per-app App Tracking Transparency prompt introduced in iOS 14, so requestIdfaStatus intentionally does not fabricate a prompt or authorization. This implementation still requires the macOS build to confirm the framework linkage and method export.
