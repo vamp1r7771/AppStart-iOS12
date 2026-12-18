@@ -19,7 +19,7 @@ This proves that the extraction's numeric module graph is internally complete. I
 The local repair pipeline now makes these deterministic corrections:
 
 - 116 invalid `yield` expressions converted to `await` in 31 modules.
-- Three malformed keyed JSX fragments restored.
+- Three malformed keyed JSX fragments restored. The root module 1064 now binds its recovered JSX runtime alias to dependency 706 (the `jsx`/`jsxs`/`Fragment` runtime wrapper).
 - 59 async-wrapper assignments corrected in 31 modules. In each case the decompiler assigned an `asyncToGenerator` result to the helper variable even though the returned function called an uninitialized `closure_*` variable.
 - Fifteen doubled `NativeModules.NativeModules.*` lookups redirected to the React Native namespace in the matching modules.
 - AppStart wrapper contracts reconnected to the existing native bridges:
