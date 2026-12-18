@@ -1,5 +1,9 @@
 name: iOS 12 legacy React Native build spike
 
+concurrency:
+  group: appstart-ios12-macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
@@ -13,9 +17,9 @@ permissions:
 
 jobs:
   legacy-shell:
-    name: Legacy shell (macos-latest)
-    # Pin to the current macOS image and avoid concurrency cancellation while diagnosing runner allocation.
-    runs-on: macos-latest
+    name: Legacy shell (macos-15-intel)
+    # Use the separate Intel macOS hosted pool; arm64 iOS targets can be cross-compiled by Xcode.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +164,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-diagnostics-macos-latest-${{ github.run_id }}
+          name: appstart-ios12-legacy-diagnostics-macos-15-intel-${{ github.run_id }}
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
@@ -173,7 +177,7 @@ jobs:
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-shell-spike-macos-latest
+          name: appstart-ios12-legacy-shell-spike-macos-15-intel
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
