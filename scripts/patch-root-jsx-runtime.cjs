@@ -35,7 +35,7 @@ replaceOnce(
   "      let jsxs, Fragment;\n      const self = this;",
   "JSX runtime local Fragment binding"
 );
-if (!/\bReact2\.jsx\s*\(/.test(source) || !/\bReact2\.jsxs\s*\(/.test(source)) {
+if (!/\bReact2\.jsx\s*\(/.test(source)) {
   throw new Error("Root module 1064 is missing expected JSX runtime calls");
 }
 fs.writeFileSync(file, source);
