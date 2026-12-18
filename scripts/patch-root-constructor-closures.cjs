@@ -25,7 +25,7 @@ function replaceOnce(before, after, label) {
 
 replaceOnce(
   "defaultResult = closure_1_2.default(this, closure_0);",
-  "_classCallCheck.default(this, App)",
+  "_classCallCheck.default(this, App);",
   "class constructor guard"
 );
 replaceOnce(
