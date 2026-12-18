@@ -10,6 +10,7 @@ on:
       - "scripts/patch-reanimated-js-fallback.py"
       - "scripts/patch-legacy-lottie-component.py"
       - "scripts/restore-decompiler-interop-helper.py"
+      - "scripts/repair-decompiler-syntax.cjs"
 
 permissions:
   contents: read
