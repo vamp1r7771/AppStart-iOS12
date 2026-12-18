@@ -46,6 +46,20 @@ def parse_modules(root: Path):
     return modules
 
 
+DEFAULT_IMPORT_ID = re.compile(
+    r'^(\s*)import\s+([A-Za-z_$][\w$]*)\s+from\s+["\']([^"\']+)["\']\s*/\*\s*(\d+)\s*\*/\s*;',
+    re.M,
+)
+
+
+def has_default_export(source: str) -> bool:
+    if re.search(r'\bexport\s+default\b', source):
+        return True
+    if re.search(r'\bexport\s*\{[^}]*\bas\s+default\b', source, re.S):
+        return True
+    return False
+
+
 def build_names(modules):
     names = {}
     for mid, item in modules.items():
@@ -96,10 +110,39 @@ def convert(modules, output: Path):
     output.mkdir(parents=True, exist_ok=True)
     unresolved = []
     import_count = require_count = global_alias_count = 0
+    namespace_default_count = 0
 
     for mid, item in modules.items():
         source = item["source"]
         deps = set(item["deps"])
+
+        # Hermes emits several namespace-style Metro imports as default imports.
+        # If the target exports named values only, a true ESM default import would
+        # be undefined. Rebind it as a namespace, but only when all references
+        # are property access (never silently convert a called/default value).
+        namespace_defaults = 0
+
+        def correct_default_import(match):
+            nonlocal namespace_defaults
+            indent, local_name, spec, id_text = match.groups()
+            target = int(id_text)
+            if target not in modules:
+                raise RuntimeError("module " + str(mid) + " imports missing ID " + str(target))
+            target_source = modules[target]["source"]
+            if has_default_export(target_source):
+                return match.group(0)
+            occurrences = list(re.finditer(r"\b" + re.escape(local_name) + r"\b", source))
+            import_start, import_end = match.span()
+            other = [m for m in occurrences if not (import_start <= m.start() < import_end)]
+            if not other:
+                raise RuntimeError("module " + str(mid) + " imports named-only module " + str(target) + " as unused default " + local_name)
+            if any(not re.match(r"\s*\.", source[m.end():]) for m in other):
+                raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " outside namespace property access")
+            namespace_defaults += 1
+            return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
+
+        source = DEFAULT_IMPORT_ID.sub(correct_default_import, source)
+        namespace_default_count += namespace_defaults
 
         def import_replace(match):
             nonlocal import_count
@@ -185,6 +228,7 @@ def convert(modules, output: Path):
     print("Static imports mapped: " + str(import_count))
     print("Literal Metro requires mapped: " + str(require_count))
     print("globalThis.__r aliases removed: " + str(global_alias_count))
+    print("Named-only default imports converted to namespace imports: " + str(namespace_default_count))
     print("Remaining external imports: react, react-native")
     print("Metro source directory: " + str(output))
 

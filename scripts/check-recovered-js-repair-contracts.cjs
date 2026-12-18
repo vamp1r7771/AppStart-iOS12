@@ -194,7 +194,6 @@ for (const forbidden of [
   "import * as ReactNative from",
   "InitialComponent(dependencyMap[",
   "RN.",
-  "closure_4_48(closure_0, closure_1)",
 ]) {
   if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved root component artifact: " + forbidden);
 }
@@ -281,6 +280,68 @@ if (!bottomSheetFlashList.source.includes("const FlashList = null;")) {
 }
 if (bottomSheetFlashList.source.includes("require(dependencyMap[5])")) {
   errors.push("Module 2502: dynamic optional FlashList require remains");
+}
+
+const profileId = readModule(2623);
+for (const required of [
+  'import * as ApiMethods from "module_2624" /* 2624 */;',
+  "export async function getProfileId()",
+  "const nativeId = await getProfileIdNative();",
+  'module_1085.default.getItem("TRACKERS_KEY")',
+  'const generated = "apb:" + ApiMethods.v4();',
+  'module_1085.default.setItem("TRACKERS_KEY", generated)',
+]) {
+  if (!profileId.source.includes(required)) errors.push("Module 2623: missing profile-ID recovery: " + required);
+}
+for (const forbidden of ["closure_2_5", "closure_2_1", "dependencyMap[4]"]) {
+  if (profileId.source.includes(forbidden)) errors.push("Module 2623: unresolved profile-ID decompiler alias: " + forbidden);
+}
+
+const yandexMetrica = readModule(1254);
+for (const required of [
+  "const authStore = YandexAppmetrica;",
+  "_classCallCheck.default(this, YandexMetrica);",
+  "authStore.activateWithApiKey(APPMETRICA_API_KEY)",
+  "authStore.setUserProfileID(arg0)",
+]) {
+  if (!yandexMetrica.source.includes(required)) errors.push("Module 1254: missing YandexMetrica bridge recovery: " + required);
+}
+for (const forbidden of ["let authStore;", "YandexMetrica.default(this, YandexMetrica)"]) {
+  if (yandexMetrica.source.includes(forbidden)) errors.push("Module 1254: unresolved YandexMetrica decompiler alias: " + forbidden);
+}
+
+const onEnter = readModule(2622);
+for (const required of [
+  'import ReactNative from "module_497" /* 497 */;',
+  'import * as ApiState from "module_1152" /* 1152 */;',
+  'import * as AppAnalytics from "module_1165" /* 1165 */;',
+  'import * as ProfileUtils from "module_2623" /* 2623 */;',
+  'import * as YandexMetrics from "module_1254" /* 1254 */;',
+  'import * as GoogleSignin from "module_1367" /* 1367 */;',
+  'import * as ApiRequests from "module_1083" /* 1083 */;',
+  "async function syncWithCodePush()",
+  "async function initAbTests()",
+  "async function initAmplitude()",
+  "async function initAppmetrica()",
+  "export default async function onEnterApp(isResetLaunch, shouldResetData, resetDataStatus)",
+  "await module_2565.default()",
+  "return await module_2618.default()",
+  'ReactNative.StatusBar.setBarStyle("dark-content")',
+  "const openedFromPush = await module_2613.default.checkInitialNotification();",
+]) {
+  if (!onEnter.source.includes(required)) errors.push("Module 2622: missing onEnterApp startup restoration: " + required);
+}
+for (const forbidden of [
+  "closure_2_5",
+  "closure_2_1",
+  "closure_2_8",
+  "closure_0(dependencyMap[",
+  "StatusBar = StatusBar.StatusBar",
+  "obj.resume()",
+  "closure_2_15",
+  "closure_2_16",
+]) {
+  if (onEnter.source.includes(forbidden)) errors.push("Module 2622: unresolved startup decompiler artifact: " + forbidden);
 }
 
 const analytics = readModule(1165);
