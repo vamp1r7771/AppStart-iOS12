@@ -19,6 +19,7 @@ on:
       - "scripts/patch-core-bridge-wrappers.cjs"
       - "scripts/patch-extra-bridge-wrappers.cjs"
       - "scripts/patch-api-state-and-launch.cjs"
+      - "scripts/patch-codepush-wrapper.cjs"
 
 permissions:
   contents: read
@@ -107,6 +108,7 @@ jobs:
           node scripts/patch-core-bridge-wrappers.cjs output/modules-js-fallback
           node scripts/patch-extra-bridge-wrappers.cjs output/modules-js-fallback
           node scripts/patch-api-state-and-launch.cjs output/modules-js-fallback
+          node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
 
       - name: Generate and validate JS-thread Reanimated fallback
