@@ -15,7 +15,7 @@ if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
   process.exit(2);
 }
 
-const simpleAlias = /^[A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*$/;
+const simpleAlias = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
 const replacements = [];
 const report = [];
 let declarationsChecked = 0;
@@ -59,7 +59,7 @@ for (const name of fs.readdirSync(root).filter((item) => item.endsWith(".js")).s
     if (
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
-      /^_default\\d*$/.test(node.name.text) &&
+      /^_default\d*$/.test(node.name.text) &&
       !node.initializer
     ) {
       declarationsChecked += 1;
@@ -157,7 +157,7 @@ for (const item of report) {
     " | " + item.firstReadLine + " | " + item.assignmentLine + " | " + item.reads + " |");
 }
 lines.push("");
-fs.writeFileSync(reportPath, lines.join("\\n"));
+fs.writeFileSync(reportPath, lines.join("\n"));
 
 console.log(JSON.stringify({
   declarationsChecked,
