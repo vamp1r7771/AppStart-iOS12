@@ -100,6 +100,7 @@ for (const required of [
   'import * as MUtils from "module_1319" /* 1319 */;',
   'import * as AppUrlUtils from "module_1316" /* 1316 */;',
   'import * as AppState from "module_1152" /* 1152 */;',
+  'import * as ApiRequests from "module_1083" /* 1083 */;',
 ]) {
   if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing deep-link dependency import: " + required);
 }
@@ -108,6 +109,7 @@ for (const forbidden of [
   "closure_0(dependencyMap[50])",
   "closure_0(dependencyMap[52])",
   "closure_0(closure_2_1[51])",
+  "closure_0(closure_2_1[49])",
   "_mod1319.resetM()",
 ]) {
   if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved deep-link dependency lookup: " + forbidden);
