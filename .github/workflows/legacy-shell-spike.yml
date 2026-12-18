@@ -132,6 +132,14 @@ jobs:
           cd ..
           npx react-native --version
 
+      - name: Verify compatibility bridge is included in installed Pods
+        run: |
+          set -euo pipefail
+          test -f AppStartLegacy/ios/Pods/Manifest.lock
+          grep -q "AppStartCompatibilityModules" AppStartLegacy/ios/Pods/Manifest.lock
+          find AppStartLegacy/ios/Pods -iname '*AppStartCompatibilityModules*' -print
+          echo "iOS 12 compatibility pod is installed."
+
       - name: Build arm64 iOS app without signing
         env:
           NODE_OPTIONS: '--openssl-legacy-provider'
