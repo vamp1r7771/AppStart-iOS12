@@ -23,6 +23,7 @@ on:
       - "scripts/patch-unbound-async-resume.cjs"
       - "scripts/restore-decompiler-wildcard-helper.py"
       - "scripts/patch-root-jsx-runtime.cjs"
+      - "scripts/patch-root-constructor-closures.cjs"
 
 permissions:
   contents: read
@@ -113,6 +114,7 @@ jobs:
           node scripts/patch-api-state-and-launch.cjs output/modules-js-fallback
           node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
           node scripts/patch-root-jsx-runtime.cjs output/modules-js-fallback
+          node scripts/patch-root-constructor-closures.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-unbound-async-resume.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
 
