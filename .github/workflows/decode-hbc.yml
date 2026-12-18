@@ -24,6 +24,7 @@ on:
       - "scripts/check-recovered-js-repair-contracts.cjs"
       - "scripts/patch-axios-error-dependencies.cjs"
       - "scripts/patch-app-root-deep-links.cjs"
+      - "scripts/patch-url-utils-regex-bindings.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
       - "scripts/patch-unbound-async-resume.cjs"
       - "scripts/restore-decompiler-wildcard-helper.py"
@@ -121,6 +122,7 @@ jobs:
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-uninitialized-default-aliases.cjs output/modules-js-fallback output/DEFAULT_ALIAS_REPAIR_REPORT.md
           node scripts/patch-axios-error-dependencies.cjs output/modules-js-fallback
           node scripts/patch-app-root-deep-links.cjs output/modules-js-fallback
+          node scripts/patch-url-utils-regex-bindings.cjs output/modules-js-fallback
           node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
           node scripts/patch-root-jsx-runtime.cjs output/modules-js-fallback
           node scripts/patch-root-constructor-closures.cjs output/modules-js-fallback
