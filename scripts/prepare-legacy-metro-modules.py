@@ -170,6 +170,17 @@ def convert(modules, output: Path):
     if bare_imports or bare_requires:
         raise RuntimeError("unmapped internal references: " + repr((bare_imports[:50], bare_requires[:50])))
 
+    # Metro requires a statically analyzable string literal. Dynamic require
+    # arguments are forbidden after all known optional package adapters run.
+    dynamic_calls = []
+    for file in output.glob("module_*.js"):
+        source = file.read_text(encoding="utf-8")
+        for match in re.finditer(r"\\brequire\\s*\\(\\s*(?![\"'])", source):
+            line = source.count("\\n", 0, match.start()) + 1
+            dynamic_calls.append(file.name + ":" + str(line))
+    if dynamic_calls:
+        raise RuntimeError("dynamic require() calls cannot be bundled by Metro: " + repr(dynamic_calls[:100]))
+
     (output / "appstart-entry.js").write_text('import "./module_0";\n', encoding="utf-8")
     print("Recovered modules: " + str(len(modules)))
     print("Static imports mapped: " + str(import_count))

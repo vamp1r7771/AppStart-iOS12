@@ -268,6 +268,21 @@ for (const forbidden of ["closure_2_1", "closure_2_2", "let initialLink;", "let 
   if (navigation.source.includes(forbidden)) errors.push("Module 2696: unresolved NavigationUtils artifact: " + forbidden);
 }
 
+const flashListFallback = readModule(3030);
+if (!flashListFallback.source.includes("export const FlashList = null;")) {
+  errors.push("Module 3030: optional FlashList fallback is not restored");
+}
+for (const forbidden of ["require(dependencyMap[0])", "globalThis.__r"]) {
+  if (flashListFallback.source.includes(forbidden)) errors.push("Module 3030: dynamic optional FlashList require remains: " + forbidden);
+}
+const bottomSheetFlashList = readModule(2502);
+if (!bottomSheetFlashList.source.includes("const FlashList = null;")) {
+  errors.push("Module 2502: optional BottomSheet FlashList fallback is not restored");
+}
+if (bottomSheetFlashList.source.includes("require(dependencyMap[5])")) {
+  errors.push("Module 2502: dynamic optional FlashList require remains");
+}
+
 const analytics = readModule(1165);
 for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",
