@@ -45,6 +45,8 @@ Module 1152 was also checked against Hermes function 14101 and nested functions:
 - The device-language regex reference is restored to re18.
 - The Axios timeout predicate in module 1161 now reads the original error object, its code, message and request response text, as confirmed by Hermes function 14161.
 - The URL parser's lost regex captures in module 1316 are reconnected: re2 for URL matching, re3 for query-string matching, and re4 for key/value parts.
+- AppAnalytics module 1165 was reconstructed against Hermes functions 14184-14246: React Native config reads, Yandex Metrica imports, Amplitude/AppsFlyer/Singular readiness flags, Amplitude Types methods, the flush flag setter, and the AppsFlyer UID Promise resolver are restored.
+- Three additional obj.resume() placeholders in the session-end filter, Amplitude user-ID/reset methods, and AppsFlyer UID lookup were removed based on their generator bytecode; the resolver callback now closes over the Promise resolver instead of overwriting the outer async function.
 - The first 59 calls in getFullDeviceInfo now read from DeviceInfo.default; the decompiler had placed their alias assignments after the object literal that used them.
 
 The recovered wrappers are also reconnected to the native bridges for Device ID persist/reset, IDFA, VPN detection, cookie clearing, language persistence, MUtils, NavigationUtils, StoreUtils, splash hiding, clipboard reads, HTML report sharing, CodePush restart and app launching. These are source-level restorations; their complete native behavior still needs runtime verification.
@@ -55,6 +57,7 @@ On a fresh copy of the archived extraction, the repair sequence was reproduced l
 
 - All 3,452 modules passed the TypeScript parser after the source repairs.
 - The selected root, bridge, Reanimated and Lottie modules passed Node's module parser.
+- The AppAnalytics 1165 patch was replayed from a clean extraction of the archived module; Node's module parser accepted the patched file, and the targeted unresolved closure references and all four obj.resume() placeholders were eliminated.
 - The recovered module graph still had no missing numeric dependency references.
 - A semantic contract checker was added for the root component and the DeviceInfo repairs; it is now part of the decompiler workflow.
 
