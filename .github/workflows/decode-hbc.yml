@@ -28,6 +28,9 @@ on:
       - "scripts/patch-app-root-react-native.cjs"
       - "scripts/patch-app-root-component-dependencies.cjs"
       - "scripts/patch-legacy-jsx-runtime.cjs"
+      - "scripts/patch-legacy-react-modules.cjs"
+      - "scripts/patch-reanimated-jest-test-hooks.cjs"
+      - "scripts/prepare-legacy-metro-modules.py"
       - "scripts/patch-url-utils-regex-bindings.cjs"
       - "scripts/patch-app-analytics-module.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
@@ -130,6 +133,8 @@ jobs:
           node scripts/patch-app-root-activation.cjs output/modules-js-fallback
           node scripts/patch-app-root-react-native.cjs output/modules-js-fallback
           node scripts/patch-app-root-component-dependencies.cjs output/modules-js-fallback
+          node scripts/patch-legacy-react-modules.cjs output/modules-js-fallback
+          node scripts/patch-reanimated-jest-test-hooks.cjs output/modules-js-fallback
           node scripts/patch-legacy-jsx-runtime.cjs output/modules-js-fallback
           node scripts/patch-url-utils-regex-bindings.cjs output/modules-js-fallback
           node scripts/patch-app-analytics-module.cjs output/modules-js-fallback
@@ -155,6 +160,16 @@ jobs:
           echo "Legacy Lottie component syntax: OK" | tee output/lottie-legacy-check.txt
           node scripts/check-recovered-js-repair-contracts.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
+          python3 scripts/prepare-legacy-metro-modules.py output/modules-js-fallback output/modules-metro
+          du -sh output/modules-metro | tee output/legacy-metro-source-size.txt
+
+      - name: Upload legacy Metro source for macOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-ios12-metro-source
+          path: output/modules-metro/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload decompilation
         uses: actions/upload-artifact@v4

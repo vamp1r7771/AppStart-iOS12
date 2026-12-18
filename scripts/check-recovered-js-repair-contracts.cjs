@@ -144,7 +144,7 @@ for (const forbidden of [
 }
 
 const reactNativeRequired = [
-  'import * as ReactNative from "module_497" /* 497 */;',
+  'import ReactNative from "module_497" /* 497 */;',
   "const Alert = ReactNative.Alert;",
   "ReactNative.Linking.openURL(combined);",
   "react_native3.default.APP_BUILD_TYPE",
@@ -201,7 +201,7 @@ for (const forbidden of [
 
 const jsxRuntime = readModule(706);
 for (const required of [
-  'import React from "react" /* 16 */;',
+  'import React from "module_15" /* 15 */;',
   "React.createElement(type, config)",
   "const Fragment = React.Fragment;",
   "const jsxs = jsx;",
@@ -210,6 +210,30 @@ for (const required of [
 }
 for (const forbidden of ["module_707", "react.transitional.element"]) {
   if (jsxRuntime.source.includes(forbidden)) errors.push("Module 706: React 19 JSX runtime artifact remains: " + forbidden);
+}
+
+const reactRuntime = readModule(15);
+for (const required of [
+  'import React from "react";',
+  'export * from "react";',
+  "const ReactCompat = Object.assign({}, React, { useSyncExternalStore",
+  "export default ReactCompat;",
+]) {
+  if (!reactRuntime.source.includes(required)) errors.push("Module 15: missing legacy React adapter: " + required);
+}
+const reactNativeRuntime = readModule(497);
+for (const required of [
+  'import ReactNative from "react-native";',
+  "export default ReactNative;",
+]) {
+  if (!reactNativeRuntime.source.includes(required)) errors.push("Module 497: missing legacy React Native adapter: " + required);
+}
+const reanimatedTestHooks = readModule(1835);
+for (const required of ["globalThis.expect", "globalThis.jest", "setUpTests"]) {
+  if (!reanimatedTestHooks.source.includes(required)) errors.push("Module 1835: missing guarded Jest hook: " + required);
+}
+for (const forbidden of ['require("expect")', 'require("@jest/globals")']) {
+  if (reanimatedTestHooks.source.includes(forbidden)) errors.push("Module 1835: Jest package leaked into production bundle: " + forbidden);
 }
 
 const analytics = readModule(1165);

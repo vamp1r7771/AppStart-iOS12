@@ -10,7 +10,7 @@ if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
 }
 const files = fs.readdirSync(root).filter((name) => name.endsWith(".js"));
 function moduleFile(id) {
-  const marker = new RegExp("^// Module ID: " + id + "\\\\s*$", "m");
+  const marker = new RegExp("^// Module ID: " + id + "\\s*$", "m");
   const matches = files.filter((name) => marker.test(fs.readFileSync(path.join(root, name), "utf8")));
   if (matches.length !== 1) throw new Error("Module " + id + ": expected one file, found " + matches.length);
   return path.join(root, matches[0]);
