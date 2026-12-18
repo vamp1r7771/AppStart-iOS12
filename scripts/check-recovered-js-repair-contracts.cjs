@@ -95,6 +95,24 @@ for (const required of [
 if (axiosErrors.source.includes("closure_0(dependencyMap[46])")) errors.push("Module 1275: module 1161 still loaded through corrupted async closure");
 if (axiosErrors.source.includes("closure_0(dependencyMap[47])")) errors.push("Module 1275: module 1154 still loaded through corrupted async closure");
 
+for (const required of [
+  'import * as AppAnalytics from "module_1165" /* 1165 */;',
+  'import * as MUtils from "module_1319" /* 1319 */;',
+  'import * as AppUrlUtils from "module_1316" /* 1316 */;',
+  'import * as AppState from "module_1152" /* 1152 */;',
+]) {
+  if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing deep-link dependency import: " + required);
+}
+for (const forbidden of [
+  "closure_0(dependencyMap[44])",
+  "closure_0(dependencyMap[50])",
+  "closure_0(dependencyMap[52])",
+  "closure_0(closure_2_1[51])",
+  "_mod1319.resetM()",
+]) {
+  if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved deep-link dependency lookup: " + forbidden);
+}
+
 const errorUtils = readModule(1161);
 for (const required of [
   "const message = error.message.toLowerCase();",
