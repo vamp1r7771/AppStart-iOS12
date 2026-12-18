@@ -46,6 +46,7 @@ Module 1152 was also checked against Hermes function 14101 and nested functions:
 - The Axios timeout predicate in module 1161 now reads the original error object, its code, message and request response text, as confirmed by Hermes function 14161.
 - The URL parser's lost regex captures in module 1316 are reconnected: re2 for URL matching, re3 for query-string matching, and re4 for key/value parts.
 - App activation module 1275 was further repaired against Hermes functions 17384 and 17386: its hidden-settings guard now reads module 1150 directly, and app-store synchronization calls the exported function from module 2563 instead of treating the runAndWait controller as a Metro module loader.
+- The root component’s React Native facade bindings in module 1275 were restored from Hermes functions 17374, 17395, 17406 and 17409: Alert, Linking and InteractionManager now resolve through module 497; APP_BUILD_TYPE resolves through module 1076 (RNCConfig).
 - AppAnalytics module 1165 was reconstructed against Hermes functions 14184-14246: React Native config reads, Yandex Metrica imports, Amplitude/AppsFlyer/Singular readiness flags, Amplitude Types methods, the flush flag setter, and the AppsFlyer UID Promise resolver are restored.
 - Three additional obj.resume() placeholders in the session-end filter, Amplitude user-ID/reset methods, and AppsFlyer UID lookup were removed based on their generator bytecode; the resolver callback now closes over the Promise resolver instead of overwriting the outer async function.
 - The AppsFlyer initialization result indexing was also corrected from awaiting the first array element to awaiting the initialization Promise and then reading element zero, matching Hermes function 14228.
@@ -60,7 +61,7 @@ On a fresh copy of the archived extraction, the repair sequence was reproduced l
 - All 3,452 modules passed the TypeScript parser after the source repairs.
 - The selected root, bridge, Reanimated and Lottie modules passed Node's module parser.
 - The AppAnalytics 1165 patch was replayed from a clean extraction of the archived module; Node's module parser accepted the patched file, and the targeted unresolved closure references and all four obj.resume() placeholders were eliminated.
-- The app-activation module 1275 patch was replayed from a clean extraction; TypeScript 5.8.3 parsed the resulting TSX module with zero parse diagnostics, and both target dependency-loader calls were removed.
+- The app-activation and React Native facade patches for module 1275 were replayed together from a clean extraction; TypeScript 5.8.3 parsed the resulting TSX module with zero parse diagnostics, and all targeted stale aliases were absent.
 - The recovered module graph still had no missing numeric dependency references.
 - A semantic contract checker was added for the root component and the DeviceInfo repairs; it is now part of the decompiler workflow.
 
@@ -84,4 +85,4 @@ These are not all necessarily defects: some appear in valid helper/state-machine
 3. Resolve the Reanimated 3.19.5 startup contract and native dependencies for iOS 12.
 4. Integrate the recovered app bundle with the legacy shell, compile arm64, inspect minimum OS and linked frameworks, then test on the iPhone 5s.
 
-The decompiler workflow runs the source repairs, semantic contract checks and final syntax pass. The latest decompiler run #56 and IPA inspection run #218 both completed as failures before executing any step (the jobs expose no steps and no downloadable logs). The macOS build run #66 also failed without step output. These are runner-allocation/infrastructure failures, not compiler diagnostics. No current IPA build or device test has succeeded.
+The decompiler workflow runs the source repairs, semantic contract checks and final syntax pass. The latest decompiler run #58 and IPA inspection run #222 both completed as failures before executing any step (the jobs expose no steps and no downloadable logs). The macOS build run #66 also failed without step output. These are runner-allocation/infrastructure failures, not compiler diagnostics. No current IPA build or device test has succeeded.

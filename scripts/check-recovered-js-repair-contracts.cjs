@@ -143,6 +143,26 @@ for (const forbidden of [
   if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved app-activation dependency lookup: " + forbidden);
 }
 
+const reactNativeRequired = [
+  'import * as ReactNative from "module_497" /* 497 */;',
+  "const Alert = ReactNative.Alert;",
+  "ReactNative.Linking.openURL(combined);",
+  "react_native3.default.APP_BUILD_TYPE",
+  "const InteractionManager = ReactNative.InteractionManager;",
+];
+for (const required of reactNativeRequired) {
+  if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing React Native binding repair: " + required);
+}
+for (const forbidden of [
+  "const Alert = react_native.Alert;",
+  "Linking = Linking.Linking;",
+  "        Linking.openURL(combined);",
+  "closure_2_10.default.APP_BUILD_TYPE",
+  "const InteractionManager = react_native.InteractionManager;",
+]) {
+  if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved React Native decompiler alias: " + forbidden);
+}
+
 const analytics = readModule(1165);
 for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",

@@ -25,6 +25,7 @@ on:
       - "scripts/patch-axios-error-dependencies.cjs"
       - "scripts/patch-app-root-deep-links.cjs"
       - "scripts/patch-app-root-activation.cjs"
+      - "scripts/patch-app-root-react-native.cjs"
       - "scripts/patch-url-utils-regex-bindings.cjs"
       - "scripts/patch-app-analytics-module.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
@@ -125,6 +126,7 @@ jobs:
           node scripts/patch-axios-error-dependencies.cjs output/modules-js-fallback
           node scripts/patch-app-root-deep-links.cjs output/modules-js-fallback
           node scripts/patch-app-root-activation.cjs output/modules-js-fallback
+          node scripts/patch-app-root-react-native.cjs output/modules-js-fallback
           node scripts/patch-url-utils-regex-bindings.cjs output/modules-js-fallback
           node scripts/patch-app-analytics-module.cjs output/modules-js-fallback
           node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
