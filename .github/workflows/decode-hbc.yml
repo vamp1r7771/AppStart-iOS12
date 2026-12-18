@@ -11,6 +11,7 @@ on:
       - "scripts/patch-legacy-lottie-component.py"
       - "scripts/restore-decompiler-interop-helper.py"
       - "scripts/repair-decompiler-syntax.cjs"
+      - "scripts/check-recovered-module-graph.py"
 
 permissions:
   contents: read
@@ -73,6 +74,10 @@ jobs:
             echo "Extracted module files: $(wc -l < output/module-files.txt)"
           } > output/summary.txt
           grep -RniE 'NativeModules|TurboModule|requireNativeComponent|Platform\.Version|react-native|expo|SwiftUI|CryptoKit|AuthenticationServices' output/modules output/decompiled.js 2>/dev/null | head -5000 > output/native-dependencies.txt || true
+
+      - name: Validate recovered Metro module graph
+        run: |
+          python3 scripts/check-recovered-module-graph.py output/modules --out output
 
       - name: Map app entry dependency graph
         run: |
