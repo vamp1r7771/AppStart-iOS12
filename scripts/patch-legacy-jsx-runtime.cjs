@@ -23,10 +23,10 @@ if (!original.includes('import _mod707 from "module_707" /* 707 */;')) {
 const replacement = [
   "// Module ID: 706",
   "// Name: Fragment",
-  "// Dependencies: [16]",
+  "// Dependencies: [15]",
   "// Exports: default",
   "",
-  'import React from "react" /* 16 */;',
+  'import React from "module_15" /* 15 */;',
   "",
   "function jsx(type, props, key) {",
   "  const config = props == null ? {} : { ...props };",
