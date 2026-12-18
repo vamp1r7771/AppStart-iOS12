@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+
+const root = process.argv[2];
+if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
+  console.error("Usage: check-recovered-js-repair-contracts.cjs <modules-directory>");
+  process.exit(2);
+}
+const files = fs.readdirSync(root).filter((name) => name.endsWith(".js"));
+function readModule(id) {
+  const marker = new RegExp("^// Module ID: " + id + "\\s*$", "m");
+  const matches = files.filter((name) => marker.test(fs.readFileSync(path.join(root, name), "utf8")));
+  if (matches.length !== 1) throw new Error("Module " + id + ": expected one file, found " + matches.length);
+  return { name: matches[0], source: fs.readFileSync(path.join(root, matches[0]), "utf8") };
+}
+const errors = [];
+const counts = {
+  modules: files.length,
+  unresolvedWildcardHelpers: 0,
+  nestedNativeModules: 0,
+  brokenAsyncToGeneratorAssignments: 0,
+};
+if (files.length !== 3452) errors.push("Expected 3452 recovered modules, found " + files.length);
+
+for (const name of files) {
+  const source = fs.readFileSync(path.join(root, name), "utf8");
+  if (
+    /\\b_interopRequireWildcard\\s*\\(/.test(source) &&
+    !/(?:function\\s+_interopRequireWildcard|(?:const|let|var)\\s+_interopRequireWildcard)/.test(source)
+  ) {
+    counts.unresolvedWildcardHelpers += 1;
+    errors.push(name + ": unbound _interopRequireWildcard helper");
+  }
+  counts.nestedNativeModules += (source.match(/NativeModules\\.NativeModules\\./g) || []).length;
+  counts.brokenAsyncToGeneratorAssignments += (
+    source.match(/\\b_asyncToGenerator\\s*=\\s*_asyncToGenerator\\.default\\s*\\(\\s*async/g) || []
+  ).length;
+}
+if (counts.nestedNativeModules) errors.push("Unrepaired NativeModules.NativeModules lookups: " + counts.nestedNativeModules);
+if (counts.brokenAsyncToGeneratorAssignments) errors.push("Unrepaired asyncToGenerator closure assignments: " + counts.brokenAsyncToGeneratorAssignments);
+
+const rootModule = readModule(1064);
+const rootRequired = [
+  ['import React2 from "Fragment" /* 706 */;', "React JSX runtime import"],
+  ['import * as module_1274 from "module_1274" /* 1274 */;', "InitialComponent/InitialLoader module import"],
+  ["_classCallCheck.default(this, App);", "class constructor guard"],
+  ["_callSuper(this, App, items.concat(array))", "React superclass constructor"],
+  ["react.createRef()", "React createRef binding"],
+  ["const uiStore = tmp3;", "captured component instance"],
+  ["React2.jsx(module_1274.InitialComponent, obj2)", "InitialComponent and ref props"],
+  ["React2.jsx(module_1274.InitialLoader, obj3)", "InitialLoader and animation callbacks"],
+];
+for (const [needle, label] of rootRequired) {
+  if (!rootModule.source.includes(needle)) errors.push("Module 1064: missing " + label);
+}
+for (const forbidden of [
+  "closure_1_2.default(this, closure_0)",
+  "closure_1_11(this, closure_0",
+  "closure_1_7.createRef()",
+  "App(dependencyMap[12]).InitialComponent",
+  "App(dependencyMap[12]).InitialLoader",
+  "closure_0 = tmp3",
+  "defaultResult = _classCallCheck.default",
+]) {
+  if (rootModule.source.includes(forbidden)) errors.push("Module 1064: unrepaired decompiler fragment: " + forbidden);
+}
+
+const deviceInfo = readModule(1152);
+const objectStart = deviceInfo.source.indexOf("const obj = { androidId:");
+const objectEnd = deviceInfo.source.indexOf(";\n    _default = DeviceInfo.default;", objectStart);
+if (objectStart < 0 || objectEnd < 0) {
+  errors.push("Module 1152: getFullDeviceInfo object literal not found");
+} else {
+  const objectLiteral = deviceInfo.source.slice(objectStart, objectEnd);
+  const calls = (objectLiteral.match(/DeviceInfo\\.default\\./g) || []).length;
+  const leftover = (objectLiteral.match(/\\b_default\\d*\\./g) || []).length;
+  if (calls !== 59) errors.push("Module 1152: expected 59 DeviceInfo.default calls, found " + calls);
+  if (leftover) errors.push("Module 1152: pre-initialization default aliases remain: " + leftover);
+}
+if (!deviceInfo.source.includes('return str.replace(re18, "$1");')) {
+  errors.push("Module 1152: device language regex reference is not restored");
+}
+if (deviceInfo.source.includes("closure_18")) errors.push("Module 1152: unresolved closure_18 regex alias remains");
+
+if (errors.length) {
+  console.error("Recovered JS repair contracts: FAILED");
+  for (const error of errors) console.error(" - " + error);
+  process.exit(1);
+}
+console.log("Recovered JS repair contracts: OK");
+console.log(JSON.stringify(counts, null, 2));
