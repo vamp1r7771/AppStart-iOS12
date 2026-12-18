@@ -76,6 +76,11 @@ replaceOnce(
   "getAppsFlyerUID resolver closure"
 );
 
+replaceOnce(
+  'c20 = await _default.initSdk(obj)[0] === "Success";',
+  'c20 = (await _default.initSdk(obj))[0] === "Success";',
+  "AppsFlyer initSdk Promise result"
+);
 // The setter updates the captured outer flag, not a newly-created local.
 replaceOnce(
   "export function setShouldFlushAmplitudeEvents(arg0) {\n  let closure_12 = arg0;\n}",
