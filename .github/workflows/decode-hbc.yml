@@ -20,7 +20,6 @@ on:
       - "scripts/patch-extra-bridge-wrappers.cjs"
       - "scripts/patch-api-state-and-launch.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
-      - "scripts/patch-dynamic-module-requires.cjs"
       - "scripts/patch-unbound-async-resume.cjs"
 
 permissions:
@@ -111,7 +110,6 @@ jobs:
           node scripts/patch-extra-bridge-wrappers.cjs output/modules-js-fallback
           node scripts/patch-api-state-and-launch.cjs output/modules-js-fallback
           node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
-          node scripts/patch-dynamic-module-requires.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-unbound-async-resume.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
 
@@ -128,6 +126,7 @@ jobs:
           python3 scripts/patch-legacy-lottie-component.py output/modules-js-fallback
           node --input-type=module --check < output/modules-js-fallback/module_3447.js
           echo "Legacy Lottie component syntax: OK" | tee output/lottie-legacy-check.txt
+          NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
 
       - name: Upload decompilation
         uses: actions/upload-artifact@v4
