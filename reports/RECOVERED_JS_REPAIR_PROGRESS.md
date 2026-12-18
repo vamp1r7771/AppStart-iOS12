@@ -49,7 +49,7 @@ A residual scan after the current patch sequence still finds:
 - 40 `obj.return()` references in 25 modules.
 - Six `closure_2_1` references in four modules.
 
-These need call-site/function-level reconstruction. They must not be replaced globally: many appear in async state machines and Sentry internals, where blindly removing them could change behavior.
+These need call-site/function-level reconstruction. They must not be replaced globally: many appear in async state machines and Sentry internals, where blindly removing them could change behavior. A guarded AST pass now removes 119 `obj.resume()` branches only when `obj` is not declared in the current or enclosing function scope.
 
 ## Next required work
 
@@ -58,4 +58,4 @@ These need call-site/function-level reconstruction. They must not be replaced gl
 3. Resolve the Reanimated 3.19.5 startup contract and native dependencies for the chosen iOS 12 runtime.
 4. Integrate the app bundle with the legacy native shell, compile arm64, inspect minimum OS and linked frameworks, then test on the iPhone 5s.
 
-The decompiler workflow has been updated to run these checks and repairs. GitHub Actions run 26 also fails before any step because GitHub assigned `runner_id: 0`; this is a runner allocation failure, not a source or compiler diagnostic.
+The decompiler workflow has been updated to run these checks and repairs. GitHub Actions attempts for both the macOS build and the decompiler pipeline have repeatedly failed before their first step with `runner_id: 0`; this is a runner allocation failure, not a source or compiler diagnostic.
