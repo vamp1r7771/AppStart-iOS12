@@ -28,7 +28,7 @@ function replaceOnce(before, after, label) {
 
 replaceOnce(
   'import react_native from "react-native" /* 1076 */;',
-  'import react_native from "react-native" /* 1076 */;\nimport * as ReactNative from "module_497" /* 497 */;',
+  'import react_native from "react-native" /* 1076 */;\nimport ReactNative from "module_497" /* 497 */;',
   "React Native facade import"
 );
 replaceMany("const Alert = react_native.Alert;", "const Alert = ReactNative.Alert;", 2, "React Native Alert references");

@@ -163,6 +163,55 @@ for (const forbidden of [
   if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved React Native decompiler alias: " + forbidden);
 }
 
+const rootComponentRequired = [
+  'import ReactNative from "module_497" /* 497 */;',
+  'import React from "Fragment" /* 706 */;',
+  'import * as AppActivation from "module_2563" /* 2563 */;',
+  "AppActivation.onEnterApp(tmp6, shouldResetData, resetDataStatus)",
+  "_default.setCurrentScene(tmp10)",
+  "NavigationUtils.getInitialLink()",
+  "NavigationUtils.getCurrentView()",
+  "TaskModule.Task",
+  "ClipboardUtils.setStringToClipboard",
+  "InitialIcons.SvgIcon",
+  "ScreenshotDetection.subscribeScreenshotDetection",
+  "MobX.observe",
+  "Coachmarks.CoachmarkProvider",
+  "SafeArea.SafeAreaProvider",
+  "GestureHandler.GestureHandlerRootView",
+  "BottomSheet.BottomSheetModalProvider",
+  "AppNavigator.MainNavigator",
+  "ReactNative.Linking",
+  "ReactNative.AppState",
+  "ReactNative.TouchableOpacity",
+  "React.jsx",
+  "React.jsxs",
+];
+for (const required of rootComponentRequired) {
+  if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing root component repair: " + required);
+}
+for (const forbidden of [
+  "import * as ReactNative from",
+  "InitialComponent(dependencyMap[",
+  "RN.",
+  "closure_4_48(closure_0, closure_1)",
+]) {
+  if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved root component artifact: " + forbidden);
+}
+
+const jsxRuntime = readModule(706);
+for (const required of [
+  'import React from "react" /* 16 */;',
+  "React.createElement(type, config)",
+  "const Fragment = React.Fragment;",
+  "const jsxs = jsx;",
+]) {
+  if (!jsxRuntime.source.includes(required)) errors.push("Module 706: missing legacy JSX runtime adapter: " + required);
+}
+for (const forbidden of ["module_707", "react.transitional.element"]) {
+  if (jsxRuntime.source.includes(forbidden)) errors.push("Module 706: React 19 JSX runtime artifact remains: " + forbidden);
+}
+
 const analytics = readModule(1165);
 for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",
