@@ -35,6 +35,21 @@ replaceOnce(
   "      let jsxs, Fragment;\n      const self = this;",
   "JSX runtime local Fragment binding"
 );
+replaceOnce(
+  'import _mod1077 from "module_1077" /* 1077 */;',
+  'import _mod1077 from "module_1077" /* 1077 */;\nimport * as module_1274 from "module_1274" /* 1274 */;',
+  "Initial screen module import"
+);
+replaceOnce(
+  '        ({ initialComponentRef: obj2.ref, onInitLogicReady: obj2.onInitLogicReady } = self);\n        canShowInitComponent = React2.jsx(App(dependencyMap[12]).InitialComponent, {});',
+  '        const obj2 = {};\n        ({ initialComponentRef: obj2.ref, onInitLogicReady: obj2.onInitLogicReady } = self);\n        canShowInitComponent = React2.jsx(module_1274.InitialComponent, obj2);',
+  "InitialComponent component and props"
+);
+replaceOnce(
+  '        ({ onAnimationReady: obj3.onAnimationReady, onAnimationFinish: obj3.onAnimationFinish } = self);\n        jsxResult = React2.jsx(App(dependencyMap[12]).InitialLoader, {});',
+  '        const obj3 = {};\n        ({ onAnimationReady: obj3.onAnimationReady, onAnimationFinish: obj3.onAnimationFinish } = self);\n        jsxResult = React2.jsx(module_1274.InitialLoader, obj3);',
+  "InitialLoader component and props"
+);
 if (!/\bReact2\.jsx\s*\(/.test(source)) {
   throw new Error("Root module 1064 is missing expected JSX runtime calls");
 }
