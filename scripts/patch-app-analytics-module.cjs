@@ -29,7 +29,7 @@ function replaceOnce(before, after, label) {
 }
 
 // Environment slot 7 is the React Native config module (dependency 1076).
-replaceMany("closure_2_7.default.", "react_native2.default.", 4, "React Native config reads");
+replaceMany("closure_2_7.default.", "react_native2.default.", 5, "React Native config reads");
 
 // Dependency index 8 resolves to YandexMetrica (module 1254).
 replaceMany(
