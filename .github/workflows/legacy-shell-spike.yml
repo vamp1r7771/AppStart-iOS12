@@ -13,9 +13,9 @@ permissions:
 
 jobs:
   legacy-shell:
-    name: Legacy shell (macos-15)
+    name: Legacy shell (macos-latest)
     # Pin to the current macOS image and avoid concurrency cancellation while diagnosing runner allocation.
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -160,7 +160,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-diagnostics-macos-15-${{ github.run_id }}
+          name: appstart-ios12-legacy-diagnostics-macos-latest-${{ github.run_id }}
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
@@ -173,7 +173,7 @@ jobs:
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-shell-spike-macos-15
+          name: appstart-ios12-legacy-shell-spike-macos-latest
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
