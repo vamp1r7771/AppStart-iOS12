@@ -20,6 +20,18 @@ if (matches.length !== 1) throw new Error("Module 1152: expected one file, found
 
 const file = path.join(root, matches[0]);
 let source = fs.readFileSync(file, "utf8");
+function replaceOnce(before, after, label) {
+  const count = source.split(before).length - 1;
+  if (count !== 1) throw new Error(label + ": expected one occurrence, found " + count);
+  source = source.replace(before, after);
+}
+
+replaceOnce(
+  'return str.replace(closure_18, "$1");',
+  'return str.replace(re18, "$1");',
+  "getDeviceLangShort regex reference"
+);
+
 const start = source.indexOf("    const obj = { androidId:");
 if (start < 0) throw new Error("getFullDeviceInfo object literal start not found");
 const end = source.indexOf(";\n    _default = DeviceInfo.default;", start);
