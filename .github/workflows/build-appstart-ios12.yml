@@ -1,0 +1,326 @@
+name: Build AppStart 1.31 for iOS 12 (iPhone 5s)
+
+on:
+  workflow_run:
+    workflows: ["Decompile AppStart Hermes bundle"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      decompile_run_id:
+        description: Successful decompiler run ID containing appstart-ios12-metro-source
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: appstart-ios12-integrated-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Download repaired Metro source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: appstart-ios12-metro-source
+          path: input/modules-metro
+          run-id: \${{ github.event.workflow_run.id || inputs.decompile_run_id }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Report macOS and Xcode toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcodebuild -showsdks
+          node --version
+          npm --version
+
+      - name: Generate the iOS 12.4 React Native 0.72 shell
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+          YARN_IGNORE_ENGINES: '1'
+        run: |
+          set -euo pipefail
+          test -s input/modules-metro/appstart-entry.js
+          npx --yes @react-native-community/cli@11.3.7 init AppStartLegacy --version 0.72.17 --skip-install
+          mkdir -p AppStartLegacy/appstart-source
+          cp -R input/modules-metro/. AppStartLegacy/appstart-source/
+          cd AppStartLegacy
+          npm pkg set \
+            'dependencies.react-native-reanimated=3.8.1' \
+            'dependencies.react-native-gesture-handler=2.14.1' \
+            'dependencies.@gorhom/bottom-sheet=4.6.4' \
+            'dependencies.lottie-react-native=4.0.3' \
+            'dependencies.react-native-device-info=10.11.0' \
+            'dependencies.react-native-screens=3.29.0' \
+            'dependencies.react-native-safe-area-context=4.8.2' \
+            'dependencies.react-native-svg=13.14.0' \
+            'dependencies.react-native-linear-gradient=2.8.3' \
+            'dependencies.react-native-spinkit=1.5.1' \
+            'dependencies.@react-native-masked-view/masked-view=0.3.1' \
+            'dependencies.react-native-webview=13.8.6' \
+            'dependencies.react-native-video=5.2.1' \
+            'dependencies.@react-native-async-storage/async-storage=1.23.1' \
+            'dependencies.@react-native-community/netinfo=11.3.1' \
+            'dependencies.react-native-code-push=8.3.1' \
+            'dependencies.react-native-image-picker=5.7.3' \
+            'dependencies.react-native-appsflyer=6.15.2' \
+            'dependencies.@react-native-community/push-notification-ios=1.11.0' \
+            'dependencies.react-native-localize=3.0.6' \
+            'dependencies.react-native-share=10.2.1' \
+            'dependencies.react-native-config=1.5.3' \
+            'dependencies.react-native-permissions=4.1.5' \
+            'dependencies.@sentry/react-native=5.22.0'
+          node - <<'NODE'
+          const fs = require('fs');
+          const file = 'babel.config.js';
+          const config = require('./' + file);
+          config.plugins = (config.plugins || []).filter(
+            plugin => (Array.isArray(plugin) ? plugin[0] : plugin) !== 'react-native-reanimated/plugin'
+          );
+          config.plugins.push('react-native-reanimated/plugin');
+          fs.writeFileSync(file, 'module.exports = ' + JSON.stringify(config, null, 2) + '\n');
+          NODE
+          npm install --legacy-peer-deps --no-audit --no-fund
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import json
+
+          header = Path("node_modules/react-native/ReactCommon/yoga/yoga/YGValue.h")
+          if header.exists():
+              source = header.read_text()
+              fixed, count = re.subn(r'operator""\s+(_(?:pt|percent))', r'operator""\1', source)
+              header.write_text(fixed)
+              print(f"Yoga literal-operator fixes: {count}")
+
+          yoga_cpp = Path("node_modules/react-native/ReactCommon/yoga/yoga/Yoga.cpp")
+          if yoga_cpp.exists():
+              source = yoga_cpp.read_text()
+              fixed, count = re.subn(
+                  r'(node->getLayout\(\)\.hadOverflow\(\))\s*\|\s*(currentRelativeChild->getLayout\(\)\.hadOverflow\(\))',
+                  r'\1 || \2',
+                  source,
+              )
+              yoga_cpp.write_text(fixed)
+              print(f"Yoga boolean-expression fixes: {count}")
+
+          candidates = list(Path("ios").rglob("AppDelegate.mm")) + list(Path("ios").rglob("AppDelegate.m"))
+          if not candidates:
+              raise SystemExit("Generated iOS AppDelegate source was not found")
+          replacements = 0
+          for file in candidates:
+              source = file.read_text()
+              old = 'self.moduleName = @"AppStartLegacy";'
+              replacements += source.count(old)
+              file.write_text(source.replace(old, 'self.moduleName = @"ios-app";'))
+          if replacements != 1:
+              raise SystemExit(f"Expected one AppDelegate module-name replacement, found {replacements}")
+          print("AppDelegate module name set to ios-app.")
+
+          properties = Path("ios/Podfile.properties.json")
+          if properties.exists():
+              data = json.loads(properties.read_text())
+              data["newArchEnabled"] = "false"
+              properties.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
+      - name: Configure CocoaPods for iOS 12.4 and attach AppStart bridges
+        run: |
+          set -euo pipefail
+          cd AppStartLegacy
+          python3 - <<'PY'
+          from pathlib import Path
+
+          podfile = Path("ios/Podfile")
+          lines = podfile.read_text().splitlines()
+          output = []
+          platform_found = False
+          for line in lines:
+              stripped = line.strip()
+              if stripped.startswith("platform :ios,"):
+                  if not platform_found:
+                      output.append("platform :ios, '12.4'")
+                      platform_found = True
+                  continue
+              if "use_flipper!" in line or "FlipperConfiguration" in line:
+                  continue
+              output.append(line)
+          if not platform_found:
+              raise SystemExit("Could not find iOS platform declaration")
+          target = "target 'AppStartLegacy' do"
+          if target not in output:
+              raise SystemExit("Could not find AppStartLegacy Podfile target")
+          if not any("AppStartCompatibilityModules" in line for line in output):
+              index = output.index(target) + 1
+              output.insert(index, "  pod 'AppStartCompatibilityModules', :path => '../../compat/AppStartCompatibilityModules'")
+          podfile.write_text("\n".join(output) + "\n")
+          print("Podfile platform set to iOS 12.4; compatibility bridge pod attached.")
+          PY
+          ruby -c ios/Podfile
+          cd ios
+          RCT_NEW_ARCH_ENABLED=0 CURRENT_ARCH=arm64 pod install --repo-update
+          cd ..
+
+      - name: Build AppStart JavaScript bundle with the legacy Hermes compiler
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+        run: |
+          set -euo pipefail
+          cd AppStartLegacy
+          npx react-native bundle \
+            --entry-file appstart-source/appstart-entry.js \
+            --platform ios \
+            --dev false \
+            --minify true \
+            --bundle-output ios/AppStartLegacy/main.jsbundle \
+            --assets-dest ios/AppStartLegacy \
+            2>&1 | tee metro-bundle.log
+          test -s ios/AppStartLegacy/main.jsbundle
+          file ios/AppStartLegacy/main.jsbundle
+          ls -lh ios/AppStartLegacy/main.jsbundle
+
+      - name: Download original AppStart 1.31 resource assets
+        env:
+          GH_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p original
+          gh release download appstart-input --repo "$GITHUB_REPOSITORY" --pattern "AppStart.ipa" --dir original
+          unzip -q original/AppStart.ipa -d original/extracted
+          ORIGINAL_APP="$(find original/extracted/Payload -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$ORIGINAL_APP"
+          echo "$ORIGINAL_APP" > original-app-path.txt
+
+      - name: Build arm64 iOS AppStart app without Apple signing
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+          RCT_NEW_ARCH_ENABLED: '0'
+        run: |
+          set -euo pipefail
+          cd AppStartLegacy/ios
+          xcodebuild \
+            -workspace AppStartLegacy.xcworkspace \
+            -scheme AppStartLegacy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../derived \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=12.4 \
+            PRODUCT_BUNDLE_IDENTIFIER=com.appstart.ios \
+            MARKETING_VERSION=1.31 \
+            CURRENT_PROJECT_VERSION=1 \
+            INFOPLIST_KEY_CFBundleDisplayName=AppStart \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee ../xcodebuild.log
+
+      - name: Restore app resources, merge iOS metadata, and package IPA
+        run: |
+          set -euo pipefail
+          APP="$(find AppStartLegacy/derived/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$APP"
+          ORIGINAL_APP="$(cat original-app-path.txt)"
+
+          if [ -d "$ORIGINAL_APP/assets" ]; then
+            mkdir -p "$APP/assets"
+            rsync -a "$ORIGINAL_APP/assets/" "$APP/assets/"
+          fi
+          if [ -f "$ORIGINAL_APP/Assets.car" ]; then
+            cp "$ORIGINAL_APP/Assets.car" "$APP/Assets.car"
+          fi
+          find "$ORIGINAL_APP" -maxdepth 1 -type d -name '*.lproj' -exec rsync -a {} "$APP/" \;
+
+          python3 - "$APP/Info.plist" "$ORIGINAL_APP/Info.plist" <<'PY'
+          import plistlib, sys
+          from pathlib import Path
+
+          target_path = Path(sys.argv[1])
+          original_path = Path(sys.argv[2])
+          with target_path.open("rb") as f:
+              target = plistlib.load(f)
+          with original_path.open("rb") as f:
+              original = plistlib.load(f)
+
+          for key in [
+              "CFBundleURLTypes",
+              "LSApplicationQueriesSchemes",
+              "NSAppTransportSecurity",
+              "NSCameraUsageDescription",
+              "NSPhotoLibraryUsageDescription",
+              "NSPhotoLibraryAddUsageDescription",
+              "NSMicrophoneUsageDescription",
+              "NSLocationWhenInUseUsageDescription",
+              "UIBackgroundModes",
+              "UIRequiredDeviceCapabilities",
+          ]:
+              if key in original:
+                  target[key] = original[key]
+
+          target["CFBundleIdentifier"] = "com.appstart.ios"
+          target["CFBundleDisplayName"] = "AppStart"
+          target["CFBundleShortVersionString"] = "1.31"
+          target["CFBundleVersion"] = "1"
+          target["MinimumOSVersion"] = "12.4"
+          with target_path.open("wb") as f:
+              plistlib.dump(target, f, sort_keys=False)
+          PY
+
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          file "$APP/$EXEC" | tee AppStartLegacy/binary-type.txt
+          lipo -info "$APP/$EXEC" | tee AppStartLegacy/lipo-info.txt
+          xcrun vtool -show-build "$APP/$EXEC" | tee AppStartLegacy/build-version.txt
+          MINIMUM=$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")
+          echo "$MINIMUM" | tee AppStartLegacy/minimum-os.txt
+          test "$MINIMUM" = "12.4"
+          lipo -info "$APP/$EXEC" | grep -q 'arm64'
+          xcrun vtool -show-build "$APP/$EXEC" | grep -q 'minos 12.4'
+
+          codesign --force --deep --sign - "$APP"
+
+          rm -rf dist Payload
+          mkdir -p dist Payload
+          cp -R "$APP" Payload/
+          /usr/bin/zip -qry dist/AppStart-1.31-iOS12-arm64.ipa Payload
+          unzip -l dist/AppStart-1.31-iOS12-arm64.ipa > AppStartLegacy/ipa-contents.txt
+          head -40 AppStartLegacy/ipa-contents.txt
+          shasum -a 256 dist/AppStart-1.31-iOS12-arm64.ipa
+
+      - name: Upload AppStart IPA and build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AppStart-1.31-iOS12-arm64
+          path: |
+            AppStartLegacy/metro-bundle.log
+            AppStartLegacy/xcodebuild.log
+            AppStartLegacy/binary-type.txt
+            AppStartLegacy/lipo-info.txt
+            AppStartLegacy/build-version.txt
+            AppStartLegacy/minimum-os.txt
+            AppStartLegacy/ipa-contents.txt
+            AppStartLegacy/derived/Build/Products/Release-iphoneos/*.app
+            dist/AppStart-1.31-iOS12-arm64.ipa
+          if-no-files-found: warn
+          retention-days: 30
