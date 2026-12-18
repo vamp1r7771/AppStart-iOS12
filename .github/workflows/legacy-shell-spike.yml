@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-latest, macos-15]
+        runner: [macos-14, macos-15, macos-latest]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
@@ -193,3 +193,4 @@ jobs:
 # Queue recovery retry: 2026-12-18T16:00Z
 # Queue recovery retry 2: 2026-12-18
 # Queue recovery retry 3: 2026-12-18
+# Add macos-14 fallback after macos-15/latest failed before runner assignment.
