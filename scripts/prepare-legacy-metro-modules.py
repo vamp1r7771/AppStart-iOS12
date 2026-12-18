@@ -175,8 +175,8 @@ def convert(modules, output: Path):
     dynamic_calls = []
     for file in output.glob("module_*.js"):
         source = file.read_text(encoding="utf-8")
-        for match in re.finditer(r"\\brequire\\s*\\(\\s*[A-Za-z_$]", source):
-            line = source[:match.start()].count("\\n") + 1
+        for match in re.finditer(r"\brequire\s*\(\s*[A-Za-z_$]", source):
+            line = source[:match.start()].count("\n") + 1
             dynamic_calls.append(file.name + ":" + str(line))
     if dynamic_calls:
         raise RuntimeError("dynamic require() calls cannot be bundled by Metro: " + repr(dynamic_calls[:100]))
