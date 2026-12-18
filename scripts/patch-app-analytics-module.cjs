@@ -52,27 +52,27 @@ replaceOnce("navigation.reset();", "Types.reset();", "Amplitude reset");
 
 // Hermes 14195 contains no obj.resume branch: it filters only session_end.
 replaceOnce(
-  '    let closure_0 = _asyncToGenerator.default(async (arg0) => {\\n      if (obj) {\\n        return obj.resume();\\n      } else if (arg0.event_type === "session_end") {\\n        return null;\\n      } else {\\n        return arg0;\\n      }\\n    });',
-  '    let closure_0 = _asyncToGenerator.default(async (arg0) => {\\n      if (arg0.event_type === "session_end") {\\n        return null;\\n      }\\n      return arg0;\\n    });',
+  '    let closure_0 = _asyncToGenerator.default(async (arg0) => {\n      if (obj) {\n        return obj.resume();\n      } else if (arg0.event_type === "session_end") {\n        return null;\n      } else {\n        return arg0;\n      }\n    });',
+  '    let closure_0 = _asyncToGenerator.default(async (arg0) => {\n      if (arg0.event_type === "session_end") {\n        return null;\n      }\n      return arg0;\n    });',
   "session-end event filter"
 );
 
 // Hermes 14206/14210 show direct calls on the Amplitude Types namespace, guarded by c11.
 replaceOnce(
-  'export const setAmplitudeUserId = (() => {\\n  let userId;\\n  let closure_0 = _asyncToGenerator.default(async (arg0) => {\\n    if (obj) {\\n      return obj.resume();\\n    } else {\\n      const tmp = c11;\\n      if (tmp) {\\n        const _String = String;\\n        Types.setUserId(String(arg0));\\n      }\\n    }\\n  });\\n  return function setAmplitudeUserId(user_id) {\\n    return closure_0(...arguments);\\n  };\\n})();',
-  'export const setAmplitudeUserId = (() => {\\n  let closure_0 = _asyncToGenerator.default(async (arg0) => {\\n    if (c11) {\\n      Types.setUserId(String(arg0));\\n    }\\n  });\\n  return function setAmplitudeUserId(user_id) {\\n    return closure_0(...arguments);\\n  };\\n})();',
+  'export const setAmplitudeUserId = (() => {\n  let userId;\n  let closure_0 = _asyncToGenerator.default(async (arg0) => {\n    if (obj) {\n      return obj.resume();\n    } else {\n      const tmp = c11;\n      if (tmp) {\n        const _String = String;\n        Types.setUserId(String(arg0));\n      }\n    }\n  });\n  return function setAmplitudeUserId(user_id) {\n    return closure_0(...arguments);\n  };\n})();',
+  'export const setAmplitudeUserId = (() => {\n  let closure_0 = _asyncToGenerator.default(async (arg0) => {\n    if (c11) {\n      Types.setUserId(String(arg0));\n    }\n  });\n  return function setAmplitudeUserId(user_id) {\n    return closure_0(...arguments);\n  };\n})();',
   "setAmplitudeUserId async wrapper"
 );
 replaceOnce(
-  'export const resetAmplitude = (() => {\\n  let navigation;\\n  let closure_0 = _asyncToGenerator.default(async () => {\\n    if (obj) {\\n      return obj.resume();\\n    } else {\\n      const tmp = c11;\\n      if (tmp) {\\n        Types.reset();\\n      }\\n    }\\n  });\\n  return function resetAmplitude() {\\n    return closure_0(...arguments);\\n  };\\n})();',
-  'export const resetAmplitude = (() => {\\n  let closure_0 = _asyncToGenerator.default(async () => {\\n    if (c11) {\\n      Types.reset();\\n    }\\n  });\\n  return function resetAmplitude() {\\n    return closure_0(...arguments);\\n  };\\n})();',
+  'export const resetAmplitude = (() => {\n  let navigation;\n  let closure_0 = _asyncToGenerator.default(async () => {\n    if (obj) {\n      return obj.resume();\n    } else {\n      const tmp = c11;\n      if (tmp) {\n        Types.reset();\n      }\n    }\n  });\n  return function resetAmplitude() {\n    return closure_0(...arguments);\n  };\n})();',
+  'export const resetAmplitude = (() => {\n  let closure_0 = _asyncToGenerator.default(async () => {\n    if (c11) {\n      Types.reset();\n    }\n  });\n  return function resetAmplitude() {\n    return closure_0(...arguments);\n  };\n})();',
   "resetAmplitude async wrapper"
 );
 
 // Hermes 14232/14233 captures the Promise resolver, not the outer async function variable.
 replaceOnce(
-  'export const getAppsFlyerUID = (() => {\\n  let closure_0 = _asyncToGenerator.default(async function() {\\n    if (obj) {\\n      return obj.resume();\\n    } else {\\n      let tmp = globalThis;\\n      const self = this;\\n      const self2 = this;\\n      const promise = new Promise((fn) => {\\n        closure_0 = fn;\\n        const tmp = c20;\\n        if (tmp) {\\n          const _default = AFParseJSONException.default;\\n          const appsFlyerUID = _default.getAppsFlyerUID((arg0, arg1) => {\\n            const tmp2 = arg0;\\n            if (tmp2) {\\n              closure_0(null);\\n            } else {\\n              closure_0(arg1);\\n            }\\n          });\\n        } else {\\n          let tmp2 = null;\\n          fn(null);\\n        }\\n      });\\n      return promise;\\n    }\\n  });\\n  return function getAppsFlyerUID() {\\n    return closure_0(...arguments);\\n  };\\n})();',
-  'export const getAppsFlyerUID = (() => {\\n  let closure_0 = _asyncToGenerator.default(async function() {\\n    const promise = new Promise((fn) => {\\n      if (c20) {\\n        const _default = AFParseJSONException.default;\\n        _default.getAppsFlyerUID((arg0, arg1) => {\\n          if (arg0) {\\n            fn(null);\\n          } else {\\n            fn(arg1);\\n          }\\n        });\\n      } else {\\n        fn(null);\\n      }\\n    });\\n    return promise;\\n  });\\n  return function getAppsFlyerUID() {\\n    return closure_0(...arguments);\\n  };\\n})();',
+  'export const getAppsFlyerUID = (() => {\n  let closure_0 = _asyncToGenerator.default(async function() {\n    if (obj) {\n      return obj.resume();\n    } else {\n      let tmp = globalThis;\n      const self = this;\n      const self2 = this;\n      const promise = new Promise((fn) => {\n        closure_0 = fn;\n        const tmp = c20;\n        if (tmp) {\n          const _default = AFParseJSONException.default;\n          const appsFlyerUID = _default.getAppsFlyerUID((arg0, arg1) => {\n            const tmp2 = arg0;\n            if (tmp2) {\n              closure_0(null);\n            } else {\n              closure_0(arg1);\n            }\n          });\n        } else {\n          let tmp2 = null;\n          fn(null);\n        }\n      });\n      return promise;\n    }\n  });\n  return function getAppsFlyerUID() {\n    return closure_0(...arguments);\n  };\n})();',
+  'export const getAppsFlyerUID = (() => {\n  let closure_0 = _asyncToGenerator.default(async function() {\n    const promise = new Promise((fn) => {\n      if (c20) {\n        const _default = AFParseJSONException.default;\n        _default.getAppsFlyerUID((arg0, arg1) => {\n          if (arg0) {\n            fn(null);\n          } else {\n            fn(arg1);\n          }\n        });\n      } else {\n        fn(null);\n      }\n    });\n    return promise;\n  });\n  return function getAppsFlyerUID() {\n    return closure_0(...arguments);\n  };\n})();',
   "getAppsFlyerUID resolver closure"
 );
 
