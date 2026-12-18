@@ -85,6 +85,29 @@ if (!deviceInfo.source.includes('return str.replace(re18, "$1");')) {
 }
 if (deviceInfo.source.includes("closure_18")) errors.push("Module 1152: unresolved closure_18 regex alias remains");
 
+const axiosErrors = readModule(1275);
+for (const required of [
+  'import * as AppErrorUtils from "module_1161" /* 1161 */;',
+  'import * as RetryRequestConstants from "module_1154" /* 1154 */;',
+]) {
+  if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing Axios error dependency import: " + required);
+}
+if (axiosErrors.source.includes("closure_0(dependencyMap[46])")) errors.push("Module 1275: module 1161 still loaded through corrupted async closure");
+if (axiosErrors.source.includes("closure_0(dependencyMap[47])")) errors.push("Module 1275: module 1154 still loaded through corrupted async closure");
+
+const errorUtils = readModule(1161);
+for (const required of [
+  "const message = error.message.toLowerCase();",
+  'timedOut = message.includes("timeout");',
+  "const responseText = request.responseText.toLowerCase();",
+  'timedOut = responseText.includes("timeout");',
+]) {
+  if (!errorUtils.source.includes(required)) errors.push("Module 1161: missing timeout predicate logic: " + required);
+}
+for (const forbidden of ["code = undefined;", "str.toLowerCase()", "str3.toLowerCase()"]) {
+  if (errorUtils.source.includes(forbidden)) errors.push("Module 1161: unrepaired timeout decompiler artifact: " + forbidden);
+}
+
 if (errors.length) {
   console.error("Recovered JS repair contracts: FAILED");
   for (const error of errors) console.error(" - " + error);
