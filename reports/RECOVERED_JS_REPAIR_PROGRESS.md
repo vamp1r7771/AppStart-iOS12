@@ -8,7 +8,7 @@ The archived Hermes extraction contains 3,452 Metro modules. A local audit of th
 
 - 3,452 unique module IDs.
 - 15,284 dependency edges in the conservative static closure from entry module 0.
-- 12,334 import statements with numeric module IDs checked.
+- 12,342 import statements with numeric module IDs checked after the new startup-path imports were added.
 - Zero missing dependency IDs.
 - Zero import references whose numeric ID is absent or missing from the owning module's dependency header.
 
@@ -35,6 +35,7 @@ Hermes disassembly of function 12656 and nested closures was used to reconstruct
 - Restored explicit references to InitialComponent and InitialLoader from dependency 1274, including their props objects.
 - Reconnected the class-constructor guard to _classCallCheck, the superclass call to _callSuper, and createRef to the imported React namespace.
 - Captured the constructed React component instance as uiStore, removing two dangling decompiler assignments.
+- Rebuilt the deep-link handler's static imports from Metro dependency indexes: analytics (1165), URL utilities (1316), MUtils (1319), app state (1152), request API (1083), error predicates (1161) and retry constants (1154). The root module no longer calls its async wrapper where a Metro module loader was intended.
 
 ### Device and native bridge repairs
 
@@ -42,6 +43,8 @@ Module 1152 was also checked against Hermes function 14101 and nested functions:
 
 - App API/session setters now update the module's captured state rather than creating local shadow variables.
 - The device-language regex reference is restored to re18.
+- The Axios timeout predicate in module 1161 now reads the original error object, its code, message and request response text, as confirmed by Hermes function 14161.
+- The URL parser's lost regex captures in module 1316 are reconnected: re2 for URL matching, re3 for query-string matching, and re4 for key/value parts.
 - The first 59 calls in getFullDeviceInfo now read from DeviceInfo.default; the decompiler had placed their alias assignments after the object literal that used them.
 
 The recovered wrappers are also reconnected to the native bridges for Device ID persist/reset, IDFA, VPN detection, cookie clearing, language persistence, MUtils, NavigationUtils, StoreUtils, splash hiding, clipboard reads, HTML report sharing, CodePush restart and app launching. These are source-level restorations; their complete native behavior still needs runtime verification.
