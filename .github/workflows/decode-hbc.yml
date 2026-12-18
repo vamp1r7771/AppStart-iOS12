@@ -21,6 +21,7 @@ on:
       - "scripts/patch-api-state-and-launch.cjs"
       - "scripts/patch-full-device-info-order.cjs"
       - "scripts/patch-uninitialized-default-aliases.cjs"
+      - "scripts/check-recovered-js-repair-contracts.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
       - "scripts/patch-unbound-async-resume.cjs"
       - "scripts/restore-decompiler-wildcard-helper.py"
@@ -136,6 +137,7 @@ jobs:
           python3 scripts/patch-legacy-lottie-component.py output/modules-js-fallback
           node --input-type=module --check < output/modules-js-fallback/module_3447.js
           echo "Legacy Lottie component syntax: OK" | tee output/lottie-legacy-check.txt
+          node scripts/check-recovered-js-repair-contracts.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
 
       - name: Upload decompilation
