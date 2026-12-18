@@ -25,7 +25,7 @@ function replaceOnce(before, after, label) {
 
 replaceOnce(
   "defaultResult = closure_1_2.default(this, closure_0);",
-  "defaultResult = _classCallCheck.default(this, App);",
+  "_classCallCheck.default(this, App)",
   "class constructor guard"
 );
 replaceOnce(
@@ -40,7 +40,7 @@ replaceOnce(
 );
 replaceOnce(
   "tmp3 = _callSuper(this, App, items.concat(array));\n      closure_0 = tmp3;",
-  "tmp3 = _callSuper(this, App, items.concat(array));\n      const uiStore = tmp3;\n      closure_0 = tmp3;",
+  "tmp3 = _callSuper(this, App, items.concat(array));\n      const uiStore = tmp3;",
   "component instance state alias"
 );
 
