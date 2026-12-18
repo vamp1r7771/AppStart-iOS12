@@ -28,15 +28,15 @@ if (files.length !== 3452) errors.push("Expected 3452 recovered modules, found "
 for (const name of files) {
   const source = fs.readFileSync(path.join(root, name), "utf8");
   if (
-    /\\b_interopRequireWildcard\\s*\\(/.test(source) &&
-    !/(?:function\\s+_interopRequireWildcard|(?:const|let|var)\\s+_interopRequireWildcard)/.test(source)
+    /\b_interopRequireWildcard\s*\(/.test(source) &&
+    !/(?:function\s+_interopRequireWildcard|(?:const|let|var)\s+_interopRequireWildcard)/.test(source)
   ) {
     counts.unresolvedWildcardHelpers += 1;
     errors.push(name + ": unbound _interopRequireWildcard helper");
   }
-  counts.nestedNativeModules += (source.match(/NativeModules\\.NativeModules\\./g) || []).length;
+  counts.nestedNativeModules += (source.match(/NativeModules\.NativeModules\./g) || []).length;
   counts.brokenAsyncToGeneratorAssignments += (
-    source.match(/\\b_asyncToGenerator\\s*=\\s*_asyncToGenerator\\.default\\s*\\(\\s*async/g) || []
+    source.match(/\b_asyncToGenerator\s*=\s*_asyncToGenerator\.default\s*\(\s*async/g) || []
   ).length;
 }
 if (counts.nestedNativeModules) errors.push("Unrepaired NativeModules.NativeModules lookups: " + counts.nestedNativeModules);
@@ -75,8 +75,8 @@ if (objectStart < 0 || objectEnd < 0) {
   errors.push("Module 1152: getFullDeviceInfo object literal not found");
 } else {
   const objectLiteral = deviceInfo.source.slice(objectStart, objectEnd);
-  const calls = (objectLiteral.match(/DeviceInfo\\.default\\./g) || []).length;
-  const leftover = (objectLiteral.match(/\\b_default\\d*\\./g) || []).length;
+  const calls = (objectLiteral.match(/DeviceInfo\.default\./g) || []).length;
+  const leftover = (objectLiteral.match(/\b_default\d*\./g) || []).length;
   if (calls !== 59) errors.push("Module 1152: expected 59 DeviceInfo.default calls, found " + calls);
   if (leftover) errors.push("Module 1152: pre-initialization default aliases remain: " + leftover);
 }
