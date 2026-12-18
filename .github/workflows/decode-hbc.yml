@@ -12,6 +12,7 @@ on:
       - "scripts/restore-decompiler-interop-helper.py"
       - "scripts/repair-decompiler-syntax.cjs"
       - "scripts/check-recovered-module-graph.py"
+      - "scripts/patch-async-closure-assignments.cjs"
 
 permissions:
   contents: read
@@ -93,6 +94,7 @@ jobs:
           npm install --prefix tools/typescript --no-save --no-package-lock typescript@5.8.3
           cp -a output/modules output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
+          NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-async-closure-assignments.cjs output/modules-js-fallback
 
       - name: Generate and validate JS-thread Reanimated fallback
         run: |
