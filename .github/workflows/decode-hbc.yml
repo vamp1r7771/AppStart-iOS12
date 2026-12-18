@@ -20,6 +20,7 @@ on:
       - "scripts/patch-extra-bridge-wrappers.cjs"
       - "scripts/patch-api-state-and-launch.cjs"
       - "scripts/patch-full-device-info-order.cjs"
+      - "scripts/patch-uninitialized-default-aliases.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
       - "scripts/patch-unbound-async-resume.cjs"
       - "scripts/restore-decompiler-wildcard-helper.py"
@@ -114,6 +115,7 @@ jobs:
           node scripts/patch-extra-bridge-wrappers.cjs output/modules-js-fallback
           node scripts/patch-api-state-and-launch.cjs output/modules-js-fallback
           node scripts/patch-full-device-info-order.cjs output/modules-js-fallback
+          NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-uninitialized-default-aliases.cjs output/modules-js-fallback output/DEFAULT_ALIAS_REPAIR_REPORT.md
           node scripts/patch-codepush-wrapper.cjs output/modules-js-fallback
           node scripts/patch-root-jsx-runtime.cjs output/modules-js-fallback
           node scripts/patch-root-constructor-closures.cjs output/modules-js-fallback
