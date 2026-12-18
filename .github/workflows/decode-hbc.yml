@@ -23,6 +23,8 @@ on:
       - "scripts/patch-uninitialized-default-aliases.cjs"
       - "scripts/check-recovered-js-repair-contracts.cjs"
       - "scripts/patch-axios-error-dependencies.cjs"
+      - "scripts/patch-mutils-module.cjs"
+      - "scripts/patch-navigation-utils-module.cjs"
       - "scripts/patch-app-root-deep-links.cjs"
       - "scripts/patch-app-root-activation.cjs"
       - "scripts/patch-app-root-react-native.cjs"
@@ -128,6 +130,8 @@ jobs:
           node scripts/patch-api-state-and-launch.cjs output/modules-js-fallback
           node scripts/patch-full-device-info-order.cjs output/modules-js-fallback
           NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/patch-uninitialized-default-aliases.cjs output/modules-js-fallback output/DEFAULT_ALIAS_REPAIR_REPORT.md
+          node scripts/patch-mutils-module.cjs output/modules-js-fallback
+          node scripts/patch-navigation-utils-module.cjs output/modules-js-fallback
           node scripts/patch-axios-error-dependencies.cjs output/modules-js-fallback
           node scripts/patch-app-root-deep-links.cjs output/modules-js-fallback
           node scripts/patch-app-root-activation.cjs output/modules-js-fallback

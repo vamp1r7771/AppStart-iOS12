@@ -236,6 +236,38 @@ for (const forbidden of ['require("expect")', 'require("@jest/globals")']) {
   if (reanimatedTestHooks.source.includes(forbidden)) errors.push("Module 1835: Jest package leaked into production bundle: " + forbidden);
 }
 
+const mUtils = readModule(1319);
+for (const required of [
+  "const MUtils = react_native.NativeModules.MUtils;",
+  "export async function getM()",
+  "return await MUtils.getM();",
+  "export async function setM(value)",
+  "return await MUtils.setM(value);",
+  "MUtils.resetM();",
+]) {
+  if (!mUtils.source.includes(required)) errors.push("Module 1319: missing MUtils bridge contract: " + required);
+}
+for (const forbidden of ["closure_2_1", "const tmp = m;", "let closure_0;"]) {
+  if (mUtils.source.includes(forbidden)) errors.push("Module 1319: unresolved MUtils artifact: " + forbidden);
+}
+
+const navigation = readModule(2696);
+for (const required of [
+  "const NavigationUtils = react_native.NativeModules.NavigationUtils;",
+  "const byBuildType = _mod1149.getByBuildType({ bonus: false, appstartIOS: true",
+  "export async function getInitialLink()",
+  "return await NavigationUtils.getInitialLink();",
+  "export async function clearInitialLink()",
+  "return await NavigationUtils.clearInitialLink();",
+  'return "RN_VIEW";',
+  "return await NavigationUtils.getCurrentView();",
+]) {
+  if (!navigation.source.includes(required)) errors.push("Module 2696: missing NavigationUtils bridge contract: " + required);
+}
+for (const forbidden of ["closure_2_1", "closure_2_2", "let initialLink;", "let currentView;"]) {
+  if (navigation.source.includes(forbidden)) errors.push("Module 2696: unresolved NavigationUtils artifact: " + forbidden);
+}
+
 const analytics = readModule(1165);
 for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",

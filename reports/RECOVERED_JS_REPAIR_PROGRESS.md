@@ -45,6 +45,7 @@ Module 1152 was also checked against Hermes function 14101 and nested functions:
 - The device-language regex reference is restored to re18.
 - The Axios timeout predicate in module 1161 now reads the original error object, its code, message and request response text, as confirmed by Hermes function 14161.
 - The URL parser's lost regex captures in module 1316 are reconnected: re2 for URL matching, re3 for query-string matching, and re4 for key/value parts.
+- Module 1319's MUtils Promise wrappers were reconstructed against Hermes functions 17898 and 17902; getM/setM now call the captured NativeModules.MUtils methods and return false when the bridge is unavailable. Module 2696's getInitialLink, clearInitialLink and getCurrentView wrappers were reconstructed against Hermes functions 30984, 30988 and 30994, including their original build-type/native-module guards.
 - App activation module 1275 was further repaired against Hermes functions 17384 and 17386: its hidden-settings guard now reads module 1150 directly, and app-store synchronization calls the exported function from module 2563 instead of treating the runAndWait controller as a Metro module loader.
 - The root component dependency map was checked against Hermes functions 17413-17444: 17 damaged `InitialComponent(dependencyMap[index])` references were replaced with imports for NavigationUtils, Task, Clipboard, UI icons, screenshot detection, MobX, Coachmarks, SafeArea, Gesture Handler, Bottom Sheet and MainNavigator. Bare `RN` references now resolve to the module-497 default export (not a namespace import).
 - Hermes function 17438 also proves that `onEnterApp(flag, shouldResetData, resetDataStatus)` must run before initial scene selection; its awaited result is now bound to `tmp10`, the value passed to `Router.setCurrentScene`.
@@ -64,6 +65,7 @@ On a fresh copy of the archived extraction, the repair sequence was reproduced l
 - All 3,452 modules passed the TypeScript parser after the source repairs.
 - The selected root, bridge, Reanimated and Lottie modules passed Node's module parser.
 - The AppAnalytics 1165 patch was replayed from a clean extraction of the archived module; Node's module parser accepted the patched file, and the targeted unresolved closure references and all four obj.resume() placeholders were eliminated.
+- MUtils module 1319 and NavigationUtils module 2696 patches were replayed on clean extracted sources and both passed Node's ES-module parser.
 - The app-activation and React Native facade patches for module 1275 were replayed together from a clean extraction; TypeScript 5.8.3 parsed the resulting TSX module with zero parse diagnostics, and all targeted stale aliases were absent.
 - The recovered module graph still had no missing numeric dependency references.
 - A semantic contract checker was added for the root component and the DeviceInfo repairs; it is now part of the decompiler workflow.
