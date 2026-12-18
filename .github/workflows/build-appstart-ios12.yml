@@ -1,6 +1,10 @@
 name: Build AppStart 1.31 for iOS 12 (iPhone 5s)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/build-appstart-ios12.yml"
   workflow_run:
     workflows: ["Decompile AppStart Hermes bundle"]
     types: [completed]
@@ -8,8 +12,8 @@ on:
   workflow_dispatch:
     inputs:
       decompile_run_id:
-        description: Successful decompiler run ID containing appstart-ios12-metro-source
-        required: true
+        description: Successful decompiler run ID containing appstart-decompiled-source-analysis
+        required: false
         type: string
 
 permissions:
@@ -23,6 +27,7 @@ concurrency:
 jobs:
   build:
     if: >-
+      github.event_name == 'push' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: macos-latest
@@ -33,18 +38,74 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Download repaired Metro source artifact
+      - name: Download previously successful AppStart decompilation
         uses: actions/download-artifact@v4
         with:
-          name: appstart-ios12-metro-source
-          path: input/modules-metro
-          run-id: ${{ github.event.workflow_run.id || inputs.decompile_run_id }}
+          name: appstart-decompiled-source-analysis
+          path: input/recovered
+          run-id: ${{ github.event.workflow_run.id || inputs.decompile_run_id || '50136829044' }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Rebuild repaired Metro source from saved Hermes extraction
+        env:
+          NODE_OPTIONS: '--openssl-legacy-provider'
+        run: |
+          set -euo pipefail
+          test -d input/recovered/modules
+          mkdir -p tools/typescript
+          npm install --prefix tools/typescript --no-save --no-package-lock typescript@5.8.3
+          cp -a input/recovered/modules input/modules-js-fallback
+          export NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules"
+          node scripts/repair-decompiler-syntax.cjs input/modules-js-fallback
+          node scripts/patch-async-closure-assignments.cjs input/modules-js-fallback
+          node scripts/patch-storeutils-wrapper.cjs input/modules-js-fallback
+          node scripts/patch-react-native-module-lookups.cjs input/modules-js-fallback
+          node scripts/patch-native-bridge-wrappers.cjs input/modules-js-fallback
+          node scripts/patch-core-bridge-wrappers.cjs input/modules-js-fallback
+          node scripts/patch-extra-bridge-wrappers.cjs input/modules-js-fallback
+          node scripts/patch-api-state-and-launch.cjs input/modules-js-fallback
+          node scripts/patch-full-device-info-order.cjs input/modules-js-fallback
+          node scripts/patch-uninitialized-default-aliases.cjs input/modules-js-fallback input/DEFAULT_ALIAS_REPAIR_REPORT.md
+          node scripts/patch-mutils-module.cjs input/modules-js-fallback
+          node scripts/patch-navigation-utils-module.cjs input/modules-js-fallback
+          node scripts/patch-optional-flash-list.cjs input/modules-js-fallback
+          node scripts/patch-profile-id-module.cjs input/modules-js-fallback
+          node scripts/patch-yandex-metrica-module.cjs input/modules-js-fallback
+          node scripts/patch-app-on-enter-module.cjs input/modules-js-fallback
+          node scripts/patch-axios-error-dependencies.cjs input/modules-js-fallback
+          node scripts/patch-app-root-deep-links.cjs input/modules-js-fallback
+          node scripts/patch-app-root-activation.cjs input/modules-js-fallback
+          node scripts/patch-app-root-react-native.cjs input/modules-js-fallback
+          node scripts/patch-app-root-component-dependencies.cjs input/modules-js-fallback
+          node scripts/patch-legacy-react-modules.cjs input/modules-js-fallback
+          node scripts/patch-reanimated-jest-test-hooks.cjs input/modules-js-fallback
+          node scripts/patch-legacy-jsx-runtime.cjs input/modules-js-fallback
+          node scripts/patch-url-utils-regex-bindings.cjs input/modules-js-fallback
+          node scripts/patch-app-analytics-module.cjs input/modules-js-fallback
+          node scripts/patch-codepush-wrapper.cjs input/modules-js-fallback
+          node scripts/patch-root-jsx-runtime.cjs input/modules-js-fallback
+          node scripts/patch-root-constructor-closures.cjs input/modules-js-fallback
+          node scripts/patch-unbound-async-resume.cjs input/modules-js-fallback
+          node scripts/repair-decompiler-syntax.cjs input/modules-js-fallback
+          python3 scripts/patch-reanimated-js-fallback.py input/modules-js-fallback
+          python3 scripts/restore-decompiler-interop-helper.py input/modules-js-fallback
+          python3 scripts/restore-decompiler-wildcard-helper.py input/modules-js-fallback
+          node --input-type=module --check < input/modules-js-fallback/module_1.js
+          for module in module_1684.js module_1683.js module_1698.js; do
+            node --input-type=module --check < "input/modules-js-fallback/$module"
+          done
+          python3 scripts/patch-legacy-lottie-component.py input/modules-js-fallback
+          node --input-type=module --check < input/modules-js-fallback/module_3447.js
+          node scripts/check-recovered-js-repair-contracts.cjs input/modules-js-fallback
+          node scripts/repair-decompiler-syntax.cjs input/modules-js-fallback
+          python3 scripts/prepare-legacy-metro-modules.py input/modules-js-fallback input/modules-metro
+          test -s input/modules-metro/appstart-entry.js
+          du -sh input/modules-metro
 
       - name: Report macOS and Xcode toolchain
         run: |
