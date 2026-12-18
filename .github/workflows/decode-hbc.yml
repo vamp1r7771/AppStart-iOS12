@@ -80,10 +80,17 @@ jobs:
           python3 scripts/analyze-reanimated-usage.py output/modules
           cat output/APPSTART_REANIMATED_COMPATIBILITY.md
 
+      - name: Repair and validate recovered JavaScript syntax
+        run: |
+          set -euo pipefail
+          mkdir -p tools/typescript
+          npm install --prefix tools/typescript --no-save --no-package-lock typescript@5.8.3
+          cp -a output/modules output/modules-js-fallback
+          NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules" node scripts/repair-decompiler-syntax.cjs output/modules-js-fallback
+
       - name: Generate and validate JS-thread Reanimated fallback
         run: |
           set -euo pipefail
-          cp -a output/modules output/modules-js-fallback
           python3 scripts/patch-reanimated-js-fallback.py output/modules-js-fallback
           python3 scripts/restore-decompiler-interop-helper.py output/modules-js-fallback
           node --input-type=module --check < output/modules-js-fallback/module_1.js
