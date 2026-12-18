@@ -85,6 +85,19 @@ if (!deviceInfo.source.includes('return str.replace(re18, "$1");')) {
 }
 if (deviceInfo.source.includes("closure_18")) errors.push("Module 1152: unresolved closure_18 regex alias remains");
 
+const urlUtils = readModule(1316);
+for (const required of [
+  "if (re3.test(str))",
+  "parts.filter((item) => re4.test(item))",
+  "str.match(re2)",
+  "return re2.test(url)",
+]) {
+  if (!urlUtils.source.includes(required)) errors.push("Module 1316: missing URL regex binding: " + required);
+}
+for (const forbidden of ["regex2.test(str)", "regex.test(item)", "str.match(closure_2)", "return regex.test(url)"]) {
+  if (urlUtils.source.includes(forbidden)) errors.push("Module 1316: unresolved regex decompiler artifact: " + forbidden);
+}
+
 const axiosErrors = readModule(1275);
 for (const required of [
   'import * as AppErrorUtils from "module_1161" /* 1161 */;',
