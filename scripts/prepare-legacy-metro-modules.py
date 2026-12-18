@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Rewrite recovered Hermes Metro module aliases into a Metro-resolvable source tree."""
+from __future__ import annotations
+import argparse
+import re
+import shutil
+import sys
+from pathlib import Path
+
+MODULE_MARKER = re.compile(r'^// Module ID: (\d+)\s*$', re.M)
+DEPS_MARKER = re.compile(r'^// Dependencies: \[([^]]*)\]\s*$', re.M)
+NAME_MARKER = re.compile(r'^// Name: (.+?)\s*$', re.M)
+IMPORT_ID = re.compile(r'((?:from\s+|import\s+)["\'])([^"\']+)(["\']\s*/\*\s*(\d+)\s*\*/)', re.M)
+BARE_IMPORT = re.compile(r'^(\s*(?:import\s+[^;\n]*?\s+from|export\s+[^;\n]*?\s+from)\s+["\'])([^"\']+)(["\'])', re.M)
+REQUIRE = re.compile(r'\brequire\(\s*(["\'])([^"\']+)\1\s*\)')
+GLOBAL_REQUIRE_DECL = re.compile(r'^\s*(?:const|let|var)\s+require\s*=\s*globalThis\.__r\s*;?\s*$', re.M)
+
+
+def parse_modules(root: Path):
+    modules = {}
+    for file in sorted(root.glob("*.js")):
+        source = file.read_text(encoding="utf-8")
+        marker = MODULE_MARKER.search(source)
+        if not marker:
+            continue
+        mid = int(marker.group(1))
+        if mid in modules:
+            raise RuntimeError("duplicate module ID " + str(mid))
+        deps_match = DEPS_MARKER.search(source)
+        deps = [int(x.strip()) for x in deps_match.group(1).split(",") if x.strip()] if deps_match else []
+        name_match = NAME_MARKER.search(source)
+        name = name_match.group(1).strip() if name_match else (file.stem.split("_", 1)[1] if "_" in file.stem else "")
+        modules[mid] = {"file": file, "source": source, "deps": deps, "name": name}
+    if len(modules) != 3452:
+        raise RuntimeError("expected 3452 modules, found " + str(len(modules)))
+    missing = sorted({dep for item in modules.values() for dep in item["deps"]} - set(modules))
+    if missing:
+        raise RuntimeError("missing numeric dependencies: " + repr(missing[:40]))
+    for mid, expected in {
+        15: "export default ReactCompat;",
+        497: "export default ReactNative;",
+        706: 'import React from "module_15" /* 15 */;',
+    }.items():
+        if expected not in modules[mid]["source"]:
+            raise RuntimeError("legacy adapter patch is missing in module " + str(mid))
+    return modules
+
+
+def build_names(modules):
+    names = {}
+    for mid, item in modules.items():
+        if item["name"]:
+            names.setdefault(item["name"], []).append(mid)
+        names.setdefault("module_" + str(mid), []).append(mid)
+    return names
+
+
+def resolve_name(name, deps, names, modules, property_name=None):
+    if name.startswith("./") or name.startswith("../"):
+        return None
+    direct = re.fullmatch(r"module_(\d+)", name)
+    if direct and int(direct.group(1)) in modules:
+        return int(direct.group(1))
+    candidates = list(dict.fromkeys(names.get(name, [])))
+    dep_candidates = [mid for mid in candidates if mid in deps]
+    if len(dep_candidates) == 1:
+        return dep_candidates[0]
+    if len(dep_candidates) > 1:
+        if property_name:
+            property_candidates = []
+            for mid in dep_candidates:
+                src = modules[mid]["source"]
+                if (
+                    re.search(r"\bexport\s+(?:const|let|var|function|class)\s+" + re.escape(property_name) + r"\b", src)
+                    or re.search(r"\bas\s+" + re.escape(property_name) + r"\b", src)
+                ):
+                    property_candidates.append(mid)
+            if len(property_candidates) == 1:
+                return property_candidates[0]
+        preferred = {"react": 15, "react-native": 497, "_asyncToGenerator": 36}.get(name)
+        if preferred is not None and (preferred in dep_candidates or (property_name == "default" and preferred in modules)):
+            return preferred
+        raise RuntimeError("ambiguous require " + repr(name) + " with deps " + repr(dep_candidates) + " property " + repr(property_name))
+    if len(candidates) == 1:
+        return candidates[0]
+    preferred = {"react": 15, "react-native": 497, "_asyncToGenerator": 36}.get(name)
+    if preferred in candidates:
+        return preferred
+    if len(candidates) > 1:
+        raise RuntimeError("ambiguous global require " + repr(name) + ": " + repr(candidates[:12]))
+    return None
+
+
+def convert(modules, output: Path):
+    names = build_names(modules)
+    output.mkdir(parents=True, exist_ok=True)
+    unresolved = []
+    import_count = require_count = global_alias_count = 0
+
+    for mid, item in modules.items():
+        source = item["source"]
+        deps = set(item["deps"])
+
+        def import_replace(match):
+            nonlocal import_count
+            prefix, _spec, suffix, id_text = match.groups()
+            target = int(id_text)
+            if target not in modules:
+                raise RuntimeError("module " + str(mid) + " imports missing ID " + str(target))
+            import_count += 1
+            return prefix + "./module_" + str(target) + suffix
+
+        source = IMPORT_ID.sub(import_replace, source)
+
+        def bare_import_replace(match):
+            nonlocal import_count
+            prefix, spec, suffix = match.groups()
+            target = None
+            direct = re.fullmatch(r"module_(\d+)", spec)
+            if direct and int(direct.group(1)) in modules:
+                target = int(direct.group(1))
+            elif spec not in ("react", "react-native"):
+                target = resolve_name(spec, deps, names, modules)
+            if target is None:
+                if spec.startswith("module_") and spec[7:].isdigit():
+                    raise RuntimeError("module " + str(mid) + " imports absent " + spec)
+                return match.group(0)
+            import_count += 1
+            return prefix + "./module_" + str(target) + suffix
+
+        source = BARE_IMPORT.sub(bare_import_replace, source)
+
+        def require_replace(match):
+            nonlocal require_count
+            _quote, name = match.groups()
+            tail = source[match.end():]
+            prop_match = re.match(r"\s*\.\s*([A-Za-z_$][\w$]*)", tail)
+            property_name = prop_match.group(1) if prop_match else None
+            target = resolve_name(name, deps, names, modules, property_name)
+            if target is None:
+                if name.startswith("module_") and name[7:].isdigit():
+                    unresolved.append("module " + str(mid) + ": " + name)
+                return match.group(0)
+            require_count += 1
+            return 'require("./module_' + str(target) + '")'
+
+        source = REQUIRE.sub(require_replace, source)
+        source, removed = GLOBAL_REQUIRE_DECL.subn("", source)
+        global_alias_count += removed
+        source = source.replace("globalThis.__r", "require")
+        (output / ("module_" + str(mid) + ".js")).write_text(source, encoding="utf-8")
+
+    if unresolved:
+        raise RuntimeError("unresolved module requires: " + repr(unresolved[:100]))
+
+    bare_imports = []
+    bare_requires = []
+    for file in output.glob("module_*.js"):
+        source = file.read_text(encoding="utf-8")
+        for line in source.splitlines():
+            match = re.match(r'^\s*(?:import\s+.+?\s+from|export\s+.+?\s+from)\s+["\']([^"\']+)["\']', line)
+            if match:
+                spec = match.group(1)
+                if not spec.startswith(("./", "../")) and spec not in ("react", "react-native"):
+                    bare_imports.append(file.name + ": " + spec)
+        for match in REQUIRE.finditer(source):
+            spec = match.group(2)
+            if not spec.startswith(("./", "../")) and spec not in ("react", "react-native"):
+                bare_requires.append(file.name + ": " + spec)
+    if bare_imports or bare_requires:
+        raise RuntimeError("unmapped internal references: " + repr((bare_imports[:50], bare_requires[:50])))
+
+    (output / "appstart-entry.js").write_text('import "./module_0";\n', encoding="utf-8")
+    print("Recovered modules: " + str(len(modules)))
+    print("Static imports mapped: " + str(import_count))
+    print("Literal Metro requires mapped: " + str(require_count))
+    print("globalThis.__r aliases removed: " + str(global_alias_count))
+    print("Remaining external imports: react, react-native")
+    print("Metro source directory: " + str(output))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("modules_dir", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    args = parser.parse_args()
+    modules = parse_modules(args.modules_dir)
+    if args.output_dir.exists():
+        shutil.rmtree(args.output_dir)
+    convert(modules, args.output_dir)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("ERROR: " + str(exc), file=sys.stderr)
+        sys.exit(1)
