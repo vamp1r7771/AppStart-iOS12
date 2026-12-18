@@ -17,12 +17,10 @@ permissions:
 
 jobs:
   legacy-shell:
-    name: Legacy shell (${{ matrix.runner }})
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-14, macos-15, macos-latest]
-    runs-on: ${{ matrix.runner }}
+    name: Legacy shell (macos-14)
+    # Use one known supported image per run. The previous matrix was marked failed
+    # before any runner was assigned, so parallel jobs only multiplied queue pressure.
+    runs-on: macos-14
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -167,7 +165,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-diagnostics-${{ matrix.runner }}-${{ github.run_id }}
+          name: appstart-ios12-legacy-diagnostics-macos-14-${{ github.run_id }}
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
@@ -180,7 +178,7 @@ jobs:
       - name: Upload legacy shell build evidence
         uses: actions/upload-artifact@v4
         with:
-          name: appstart-ios12-legacy-shell-spike-${{ matrix.runner }}
+          name: appstart-ios12-legacy-shell-spike-macos-14
           path: |
             AppStartLegacy/build.log
             AppStartLegacy/binary-type.txt
@@ -189,8 +187,4 @@ jobs:
             AppStartLegacy/derived/Build/Products/Release-iphoneos/*.app
           if-no-files-found: error
           retention-days: 14
-# Manual retry trigger: 2026-12-18T01:18+07:00
-# Queue recovery retry: 2026-12-18T16:00Z
-# Queue recovery retry 2: 2026-12-18
-# Queue recovery retry 3: 2026-12-18
-# Add macos-14 fallback after macos-15/latest failed before runner assignment.
+# Runner strategy: one macos-14 job per run; avoid parallel matrix allocation.\n
