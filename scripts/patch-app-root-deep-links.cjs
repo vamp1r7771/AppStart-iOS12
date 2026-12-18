@@ -37,7 +37,7 @@ replaceOnce(
 );
 replaceOnce(
   'import _mod1145 from "module_1145" /* 1145 */;',
-  'import _mod1145 from "module_1145" /* 1145 */;\nimport * as AppUrlUtils from "module_1316" /* 1316 */;\nimport * as AppState from "module_1152" /* 1152 */;',
+  'import _mod1145 from "module_1145" /* 1145 */;\nimport * as AppUrlUtils from "module_1316" /* 1316 */;\nimport * as AppState from "module_1152" /* 1152 */;\nimport * as ApiRequests from "module_1083" /* 1083 */;',
   "URL and app-state namespace imports"
 );
 
@@ -46,6 +46,7 @@ const expectations = [
   ["closure_0(dependencyMap[50])", 3, "URL utility loader"],
   ["closure_0(dependencyMap[52])", 2, "app-state loader"],
   ["closure_0(closure_2_1[51])", 1, "MUtils loader"],
+  ["closure_0(closure_2_1[49])", 1, "request API loader"],
   ["_mod1319.resetM()", 1, "MUtils reset call"],
 ];
 for (const [pattern, expected, label] of expectations) {
@@ -56,7 +57,8 @@ source = source.replace(/closure_0\(dependencyMap\[44\]\)/g, "AppAnalytics");
 source = source.replace(/closure_0\(dependencyMap\[50\]\)/g, "AppUrlUtils");
 source = source.replace(/closure_0\(dependencyMap\[52\]\)/g, "AppState");
 source = source.replace(/closure_0\(closure_2_1\[51\]\)/g, "MUtils");
+source = source.replace(/closure_0\(closure_2_1\[49\]\)/g, "ApiRequests");
 source = source.replace("_mod1319.resetM()", "MUtils.resetM()");
 
 fs.writeFileSync(file, source);
-console.log("Restored AppStart deep-link imports from modules 1165, 1316, 1319 and 1152");
+console.log("Restored AppStart deep-link imports from modules 1083, 1152, 1165, 1316 and 1319");
