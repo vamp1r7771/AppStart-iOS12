@@ -135,35 +135,7 @@ for (const required of [
   "if (c11)",
   "if (c21)",
   "if (c20)",
-  "Types.identify(identify)",
-  "Types.setUserId(String(arg0))",
-  "Types.reset()",
-  "c12 = arg0",
-]) {
-  if (!analytics.source.includes(required)) errors.push("Module 1165: missing restored analytics contract: " + required);
-}
-for (const forbidden of [
-  "closure_2_7.default",
-  "closure_0(dependencyMap[8])",
-  "closure_2_11",
-  "closure_2_21",
-  "closure_2_20",
-  "closure_3_20",
-  "closure_2_4.identify",
-  "userId.setUserId(",
-  "navigation.reset()",
-  "let closure_12 = arg0",
-]) {
-  if (analytics.source.includes(forbidden)) errors.push("Module 1165: unresolved analytics decompiler artifact: " + forbidden);
-}
-
-const analytics = readModule(1165);
-for (const required of [
-  "react_native2.default.APPMETRICA_API_KEY",
-  "YandexMetrica3.YandexMetrica",
-  "if (c11)",
-  "if (c21)",
-  "if (c20)",
+  'c20 = (await _default.initSdk(obj))[0] === "Success";',
   "Types.identify(identify)",
   "Types.setUserId(String(arg0))",
   "Types.reset()",
@@ -179,6 +151,7 @@ for (const forbidden of [
   "closure_2_11",
   "closure_2_21",
   "closure_2_20",
+  'await _default.initSdk(obj)[0]',
   "closure_3_20",
   "closure_2_4.identify",
   "userId.setUserId(",
