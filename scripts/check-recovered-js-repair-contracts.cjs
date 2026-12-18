@@ -128,6 +128,21 @@ for (const forbidden of [
   if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved deep-link dependency lookup: " + forbidden);
 }
 
+const activationRequired = [
+  'import * as AppActivation from "module_2563" /* 2563 */;',
+  "if (CAN_SHOW_HIDDEN_SETTINGS2.CAN_SHOW_HIDDEN_SETTINGS)",
+  "await arg0.runAndWait(() => AppActivation.syncAppStoreState());",
+];
+for (const required of activationRequired) {
+  if (!axiosErrors.source.includes(required)) errors.push("Module 1275: missing app-activation repair: " + required);
+}
+for (const forbidden of [
+  "runAndWait(dependencyMap[42])",
+  "runAndWait(dependencyMap[48])",
+]) {
+  if (axiosErrors.source.includes(forbidden)) errors.push("Module 1275: unresolved app-activation dependency lookup: " + forbidden);
+}
+
 const analytics = readModule(1165);
 for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",
