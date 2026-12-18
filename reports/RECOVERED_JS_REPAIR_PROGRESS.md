@@ -4,58 +4,75 @@ Target: iPhone 5s (A7 arm64), iOS 12.5.7.
 
 ## Recovered module graph
 
-The archived Hermes extraction contains 3,452 Metro modules. A graph integrity pass confirms:
+The archived Hermes extraction contains 3,452 Metro modules. A local audit of the source headers confirmed:
 
 - 3,452 unique module IDs.
-- 15,284 dependency edges in the static closure from entry module 0.
+- 15,284 dependency edges in the conservative static closure from entry module 0.
 - 12,334 import statements with numeric module IDs checked.
 - Zero missing dependency IDs.
-- Zero imports whose numeric ID is absent or omitted from the owning module's dependency header.
+- Zero import references whose numeric ID is absent or missing from the owning module's dependency header.
 
-This proves that the extraction's numeric module graph is internally complete. It does not prove that the decompiled functions are semantically correct or that the graph's full conservative closure executes during startup.
+This proves the extracted numeric dependency graph is internally complete. It does not prove that every module executes during startup or that the recovered JavaScript is semantically identical to the original.
 
 ## Applied source repairs
 
-The local repair pipeline now makes these deterministic corrections:
+The current patch sequence makes these narrow, guarded corrections:
 
-- 116 invalid `yield` expressions converted to `await` in 31 modules.
-- Three malformed keyed JSX fragments restored. The root module 1064 now binds its recovered JSX runtime alias to dependency 706 (the `jsx`/`jsxs`/`Fragment` runtime wrapper).
-- 59 async-wrapper assignments corrected in 31 modules. In each case the decompiler assigned an `asyncToGenerator` result to the helper variable even though the returned function called an uninitialized `closure_*` variable.
-- Fifteen doubled `NativeModules.NativeModules.*` lookups redirected to the React Native namespace in the matching modules.
-- AppStart wrapper contracts reconnected to the existing native bridges:
-  - Device ID persistence and reset.
-  - IDFA value/status/request.
-  - VPN detection and cookie clearing.
-  - Language persistence and MUtils state.
-  - Navigation initial-link and current-view methods.
-  - Storefront access and active-store selection.
-  - Splash hiding, clipboard reads, and HTML report sharing.
-  - RNCConfigModule APP_SECRET and the installed store-switcher scan.
+- 116 invalid yield expressions converted to await in 31 modules.
+- Three malformed keyed JSX fragments restored.
+- 59 async-wrapper assignments corrected in 31 modules. The decompiler had assigned an asyncToGenerator result to the helper variable while the returned closure called an uninitialized closure_* variable.
+- 15 doubled NativeModules.NativeModules references corrected in the affected modules.
+- Missing Babel-style _interopRequireWildcard helper restored in 543 modules.
+- 119 obj.resume() placeholder branches removed in 51 modules, but only when AST scope analysis found no obj binding in the current or enclosing function. Bound and non-matching cases are preserved.
+- A further 116 uninitialized _default* aliases repaired in 43 modules. Each changed read occurred before its first same-scope assignment, and the replacement was taken from a simple, explicit assignment such as module_1145.default, normal.default or isFocused.default. Six non-simple initializers and 12 non-property references were skipped.
+- The active pipeline deliberately preserves closure_0(dependencyMap[index]) calls. Many are legitimate Metro require closures; a previous global rewrite prototype was removed rather than risk changing runtime behavior.
 
-The existing JS-thread Reanimated fallback and legacy Lottie registration patch are also applied to a separate `modules-js-fallback` tree. The original extracted modules remain untouched.
+### Root component repairs
+
+Hermes disassembly of function 12656 and nested closures was used to reconstruct module 1064:
+
+- Restored the React2 JSX-runtime namespace from dependency 706.
+- Restored explicit references to InitialComponent and InitialLoader from dependency 1274, including their props objects.
+- Reconnected the class-constructor guard to _classCallCheck, the superclass call to _callSuper, and createRef to the imported React namespace.
+- Captured the constructed React component instance as uiStore, removing two dangling decompiler assignments.
+
+### Device and native bridge repairs
+
+Module 1152 was also checked against Hermes function 14101 and nested functions:
+
+- App API/session setters now update the module's captured state rather than creating local shadow variables.
+- The device-language regex reference is restored to re18.
+- The first 59 calls in getFullDeviceInfo now read from DeviceInfo.default; the decompiler had placed their alias assignments after the object literal that used them.
+
+The recovered wrappers are also reconnected to the native bridges for Device ID persist/reset, IDFA, VPN detection, cookie clearing, language persistence, MUtils, NavigationUtils, StoreUtils, splash hiding, clipboard reads, HTML report sharing, CodePush restart and app launching. These are source-level restorations; their complete native behavior still needs runtime verification.
 
 ## Local validation
 
-On a fresh copy of the archived extraction, the full patch sequence completed. The TypeScript parser accepted all 3,452 modules after repair. Node's module parser also accepted the selected boot/native-bridge modules, including modules 0's core dependencies, StoreUtils, IDFA, VPN, cookies, language, navigation, Reanimated and Lottie.
+On a fresh copy of the archived extraction, the repair sequence was reproduced locally:
 
-This remains source-level validation. It is not a Metro bundle, native compilation, simulator launch or device test.
+- All 3,452 modules passed the TypeScript parser after the source repairs.
+- The selected root, bridge, Reanimated and Lottie modules passed Node's module parser.
+- The recovered module graph still had no missing numeric dependency references.
+- A semantic contract checker was added for the root component and the DeviceInfo repairs; it is now part of the decompiler workflow.
+
+This is source-level validation. It is not a rebuilt Metro bundle, native compilation, simulator launch or iPhone test.
 
 ## Remaining decompiler artifacts
 
-A residual scan after the current patch sequence still finds:
+A residual scan after the current local repair sequence reports:
 
-- 199 `obj.resume()` references in 86 modules.
-- 82 `closure_2_2` references in 36 modules.
-- 40 `obj.return()` references in 25 modules.
-- Six `closure_2_1` references in four modules.
+- 77 obj.resume() references.
+- 85 closure_2_1 references.
+- 57 closure_2_2 references.
+- 40 obj.return() references.
 
-These need call-site/function-level reconstruction. They must not be replaced globally: many appear in async state machines and Sentry internals, where blindly removing them could change behavior. A guarded AST pass now removes 119 `obj.resume()` branches only when `obj` is not declared in the current or enclosing function scope.
+These are not all necessarily defects: some appear in valid helper/state-machine paths. They require call-site or disassembly analysis, not global replacement.
 
 ## Next required work
 
-1. Trace and repair the remaining startup-path and app-store/session state methods, prioritizing modules imported by the registered root component.
-2. Build a real module transformer/Metro bundle from the repaired source; syntax validity alone is not enough.
-3. Resolve the Reanimated 3.19.5 startup contract and native dependencies for the chosen iOS 12 runtime.
-4. Integrate the app bundle with the legacy native shell, compile arm64, inspect minimum OS and linked frameworks, then test on the iPhone 5s.
+1. Continue tracing unresolved aliases on the true startup path, especially the root app component and its initial dependencies.
+2. Reconstruct the Metro module-loader/import layer and produce a real JavaScript bundle for the selected legacy React Native runtime.
+3. Resolve the Reanimated 3.19.5 startup contract and native dependencies for iOS 12.
+4. Integrate the recovered app bundle with the legacy shell, compile arm64, inspect minimum OS and linked frameworks, then test on the iPhone 5s.
 
-The decompiler workflow has been updated to run these checks and repairs. GitHub Actions attempts for both the macOS build and the decompiler pipeline have repeatedly failed before their first step with `runner_id: 0`; this is a runner allocation failure, not a source or compiler diagnostic.
+The decompiler workflow now runs the source repairs, semantic contract checks and final syntax pass. The latest run is queued and has not yet received a runner; earlier attempts failed before executing steps with runner_id: 0. No compiler or source error has been produced by those failed attempts.
