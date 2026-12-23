@@ -140,7 +140,7 @@ def convert(modules, output: Path):
                 return indent + 'import "' + spec + '" /* ' + str(target) + " */;"
             for occurrence in other:
                 tail = source[occurrence.end():]
-                property_access = re.match(r"\s*\.", tail) is not None
+                property_access = re.match(r"\s*(?:\.|\)\s*\.)", tail) is not None
                 namespace_alias = re.search(
                     r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
                     source[max(0, occurrence.start() - 96):occurrence.start()],
