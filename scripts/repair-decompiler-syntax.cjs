@@ -27,19 +27,18 @@ for (const name of files) {
   // Hermes decompilation can incorrectly turn the implicit arguments object
   // into a named function parameter. That identifier is forbidden in strict
   // mode; rename only the affected parameter and its function-local uses.
-  if (name === "module_145.js" || name === "module_381.js") {
-    // Match formatting variants emitted by Hermes; this parameter name is
-    // illegal in the strict-mode Metro module wrapper.
-    // Hermes emits this as an object/class method (not a function declaration).
-    const signature = /consoleHandler\s*\(\s*arguments\s*,\s*arg1\s*,\s*arg2\s*\)/;
-    if (signature.test(normalized)) {
-      normalized = normalized.replace(signature, "consoleHandler(args, arg1, arg2)");
-      normalized = normalized.replace(/_require\s*=\s*arguments\s*;/g, "_require = args;");
-      normalized = normalized.replace(/\{\s*arguments\s*:\s*arguments\s*\}/g, "{ arguments: args }");
-    }
-    if (signature.test(normalized)) {
-      failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
-    }
+  // Hermes extraction filenames are descriptive (for example,
+  // 145_captureConsoleIntegration.js), while the Metro preparation step later
+  // renumbers them to module_145.js. Match the actual function signature,
+  // not the filename, so the repair cannot silently miss renamed modules.
+  const consoleHandlerSignature = /consoleHandler\s*\(\s*arguments\s*,\s*arg1\s*,\s*arg2\s*\)/;
+  if (consoleHandlerSignature.test(normalized)) {
+    normalized = normalized.replace(consoleHandlerSignature, "consoleHandler(args, arg1, arg2)");
+    normalized = normalized.replace(/_require\s*=\s*arguments\s*;/g, "_require = args;");
+    normalized = normalized.replace(/\{\s*arguments\s*:\s*arguments\s*\}/g, "{ arguments: args }");
+  }
+  if (consoleHandlerSignature.test(normalized)) {
+    failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
   }
   if (name === "module_391.js") {
     const before = normalized;
