@@ -41,7 +41,7 @@ jobs:
               const response = await github.rest.actions.listWorkflowRuns({
                 owner, repo, workflow_id: file, per_page: 10
               });
-              allRuns.push(...response.data.workflow_runs);
+              if (response.data.workflow_runs.length > 0) allRuns.push(response.data.workflow_runs[0]);
             }
 
             const openIssues = await github.rest.issues.listForRepo({
