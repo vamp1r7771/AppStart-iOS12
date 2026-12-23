@@ -366,6 +366,40 @@ def convert(modules, output: Path):
             return 'require("./module_' + str(target) + '")'
 
         source = REQUIRE.sub(require_replace, source)
+
+        # Sentry's Node-only loaders contain runtime require(name) paths.
+        # They are unreachable in React Native, but Metro rejects them anyway.
+        if mid in (191, 449):
+            source, patched = re.subn(
+                r"function dynamicRequire\(require, arg1\)\s*\{\s*return require\.require\(arg1\);\s*\}",
+                "function dynamicRequire() { return undefined; }",
+                source,
+                count=1,
+            )
+            if patched != 1 or "require.require(" in source:
+                raise RuntimeError("module " + str(mid) + " still contains a dynamic Sentry loader")
+
+        # The BirthdateInput decompilation reused require for its onChange
+        # callback. Restore that callback and use the static module import.
+        if mid == 3354:
+            source, declared = re.subn(
+                r"(^\s*let value;\s*$)",
+                r"\1\n  let onChange;",
+                source,
+                count=1,
+                flags=re.M,
+            )
+            source = source.replace("onChange: require } = arg0", "onChange } = arg0")
+            source = source.replace(
+                'require("./module_1355").formatDateToBirthdate',
+                "BIRTHDATE_FORMAT.formatDateToBirthdate",
+            )
+            source = source.replace("require(result);", "onChange(result);")
+            if declared != 1 or "onChange: require" in source or "require(result)" in source:
+                raise RuntimeError("module 3354 BirthdateInput callback repair did not apply cleanly")
+            if 'require("./module_1355")' in source:
+                raise RuntimeError("module 3354 still dynamically resolves BIRTHDATE_FORMAT")
+
         source, removed = GLOBAL_REQUIRE_DECL.subn("", source)
         global_alias_count += removed
         source = source.replace("globalThis.__r", "require")
