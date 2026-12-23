@@ -181,7 +181,7 @@ def convert(modules, output: Path):
             target_source = modules[target]["source"]
             if has_default_export(target_source):
                 return match.group(0)
-            occurrences = list(re.finditer(r"\b" + re.escape(local_name) + r"\b", source))
+            code_source = mask_non_code(source)\n            occurrences = list(re.finditer(r"\b" + re.escape(local_name) + r"\b", code_source))
             import_start, import_end = match.span()
             other = [
                 m for m in occurrences
