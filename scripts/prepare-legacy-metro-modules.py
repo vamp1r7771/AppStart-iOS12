@@ -148,10 +148,16 @@ def convert(modules, output: Path):
                     continue
                 tail = source[occurrence.end():]
                 property_access = re.match(r"\s*(?:\.|\)\s*\.)", tail) is not None
-                namespace_alias = re.search(
-                    r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
-                    source[max(0, occurrence.start() - 96):occurrence.start()],
-                ) is not None
+                namespace_alias = (
+                    re.search(
+                        r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
+                        source[max(0, occurrence.start() - 160):occurrence.start()],
+                    ) is not None
+                    or (
+                        re.search(r"=\s*$", source[max(0, occurrence.start() - 96):occurrence.start()]) is not None
+                        and re.match(r"\s*;", source[occurrence.end():]) is not None
+                    )
+                )
                 default_reexport = re.search(
                     r"\bexport\s+default\s*$",
                     source[max(0, occurrence.start() - 64):occurrence.start()],
