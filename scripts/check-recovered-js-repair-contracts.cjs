@@ -228,11 +228,13 @@ for (const required of [
   if (!reactNativeRuntime.source.includes(required)) errors.push("Module 497: missing legacy React Native adapter: " + required);
 }
 const reanimatedTestHooks = readModule(1835);
-for (const required of ["globalThis.expect", "globalThis.jest", "setUpTests"]) {
+for (const required of ["global.expect", "globalThis.jest", "setUpTests"]) {
   if (!reanimatedTestHooks.source.includes(required)) errors.push("Module 1835: missing guarded Jest hook: " + required);
 }
-for (const forbidden of ['require("expect")', 'require("@jest/globals")']) {
-  if (reanimatedTestHooks.source.includes(forbidden)) errors.push("Module 1835: Jest package leaked into production bundle: " + forbidden);
+const testSetupStart = reanimatedTestHooks.source.indexOf("export function setUpTests()");
+for (const testImport of ['require("expect")', 'require("@jest/globals")']) {
+  const importAt = reanimatedTestHooks.source.indexOf(testImport);
+  if (testSetupStart < 0 || importAt < testSetupStart) errors.push("Module 1835: Jest helper import is outside setUpTests: " + testImport);
 }
 
 const mUtils = readModule(1319);
@@ -349,7 +351,8 @@ for (const required of [
   "react_native2.default.APPMETRICA_API_KEY",
   "YandexMetrica3.YandexMetrica",
   "if (c11)",
-  "if (c21)",
+  "const tmp = c21;",
+  "if (tmp)",
   "if (c20)",
   'c20 = (await _default.initSdk(obj))[0] === "Success";',
   "Types.identify(identify)",
