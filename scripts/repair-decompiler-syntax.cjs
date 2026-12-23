@@ -28,11 +28,15 @@ for (const name of files) {
   // into a named function parameter. That identifier is forbidden in strict
   // mode; rename only the affected parameter and its function-local uses.
   if (name === "module_145.js" || name === "module_381.js") {
-    const before = normalized;
-    normalized = normalized.replace("function consoleHandler(arguments, arg1, arg2)", "function consoleHandler(args, arg1, arg2)");
-    normalized = normalized.replace("_require = arguments;", "_require = args;");
-    normalized = normalized.replace("{ arguments: arguments }", "{ arguments: args }");
-    if (normalized.includes("function consoleHandler(arguments")) {
+    // Match formatting variants emitted by Hermes; this parameter name is
+    // illegal in the strict-mode Metro module wrapper.
+    const signature = /function\\s+consoleHandler\\s*\\(\\s*arguments\\s*,\\s*arg1\\s*,\\s*arg2\\s*\\)/;
+    if (signature.test(normalized)) {
+      normalized = normalized.replace(signature, "function consoleHandler(args, arg1, arg2)");
+      normalized = normalized.replace(/_require\\s*=\\s*arguments\\s*;/g, "_require = args;");
+      normalized = normalized.replace(/\\{\\s*arguments\\s*:\\s*arguments\\s*\\}/g, "{ arguments: args }");
+    }
+    if (signature.test(normalized)) {
       failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
     }
   }
