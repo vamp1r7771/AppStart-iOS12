@@ -2,8 +2,10 @@
 """Rewrite recovered Hermes Metro module aliases into a Metro-resolvable source tree."""
 from __future__ import annotations
 import argparse
+import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -155,8 +157,16 @@ def mask_non_code(source: str) -> str:
     return "".join(chars)
 
 
+def namespace_import_references(modules):
+    modules_dir = next(iter(modules.values()))["file"].parent
+    helper = Path(__file__).with_name("namespace-import-refs.cjs")
+    result = subprocess.run(["node", str(helper), str(modules_dir)], check=True, capture_output=True, text=True)
+    return json.loads(result.stdout)
+
+
 def convert(modules, output: Path):
     names = build_names(modules)
+    imported_references = namespace_import_references(modules)
     output.mkdir(parents=True, exist_ok=True)
     unresolved = []
     import_count = require_count = global_alias_count = 0
@@ -181,22 +191,19 @@ def convert(modules, output: Path):
             target_source = modules[target]["source"]
             if has_default_export(target_source):
                 return match.group(0)
-            code_source = mask_non_code(source)
-            occurrences = list(re.finditer(r"\b" + re.escape(local_name) + r"\b", code_source))
             import_start, import_end = match.span()
+            reference_key = item["file"].name + "|" + str(match.start())
             other = [
-                m for m in occurrences
-                if not (import_start <= m.start() < import_end)
-                and not re.search(r"\.\s*$", source[max(0, m.start() - 16):m.start()])
-                # The recovered module header repeats its name in comments.
-                and not re.match(r"\s*//", source[source.rfind("\n", 0, m.start()) + 1:m.start()])
+                (offset, offset + len(local_name))
+                for offset in imported_references.get(reference_key, [])
+                if not (import_start <= offset < import_end)
             ]
             if not other:
                 # Preserve module evaluation while dropping an unused default binding.
                 namespace_defaults += 1
                 return indent + 'import "' + spec + '" /* ' + str(target) + " */;"
-            for occurrence in other:
-                tail = source[occurrence.end():]
+            for occurrence_start, occurrence_end in other:
+                tail = source[occurrence_end:]
                 # Object-literal keys (for example { Bezier: Bezier.value })
                 # are property names, not references to the imported binding.
                 if re.match(r"\s*:", tail):
@@ -205,31 +212,31 @@ def convert(modules, output: Path):
                 # imported local binding (e.g. require("DEFAULT_BUFFER_SIZE")).
                 # It is not a JavaScript variable reference and must not be
                 # counted by this namespace-use validator.
-                before = source[max(0, occurrence.start() - 32):occurrence.start()]
+                before = source[max(0, occurrence_start - 32):occurrence_start]
                 if before.rstrip().endswith(('require("', "require('")):
                     continue
-                tail = source[occurrence.end():]
+                tail = source[occurrence_end:]
                 property_access = re.match(r"\s*(?:\.|\)\s*\.)", tail) is not None
                 namespace_alias = (
                     re.search(
                         r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
-                        source[max(0, occurrence.start() - 160):occurrence.start()],
+                        source[max(0, occurrence_start - 160):occurrence_start],
                     ) is not None
                     or (
-                        re.search(r"=\s*$", source[max(0, occurrence.start() - 96):occurrence.start()]) is not None
-                        and re.match(r"\s*;", source[occurrence.end():]) is not None
+                        re.search(r"=\s*$", source[max(0, occurrence_start - 96):occurrence_start]) is not None
+                        and re.match(r"\s*;", source[occurrence_end:]) is not None
                     )
                 )
                 default_reexport = re.search(
                     r"\bexport\s+default\s*$",
-                    source[max(0, occurrence.start() - 64):occurrence.start()],
+                    source[max(0, occurrence_start - 64):occurrence_start],
                 ) is not None
                 wildcard_wrap = re.match(r"\s*\)", tail) is not None and re.search(
                     r"\b(?:_interopRequireWildcard|module_1)\s*\(\s*$",
-                    source[max(0, occurrence.start() - 128):occurrence.start()],
+                    source[max(0, occurrence_start - 128):occurrence_start],
                 ) is not None
                 if not property_access and not namespace_alias and not default_reexport and not wildcard_wrap:
-                    context = source[max(0, occurrence.start()-180):min(len(source), occurrence.end()+220)].replace("\\n", " ")
+                    context = source[max(0, occurrence_start-180):min(len(source), occurrence_end+220)].replace("\\n", " ")
                     raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " from target " + str(target) + " outside namespace property access or wildcard wrapping; offending use=" + repr(context))
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
