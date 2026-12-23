@@ -135,7 +135,9 @@ def convert(modules, output: Path):
             import_start, import_end = match.span()
             other = [m for m in occurrences if not (import_start <= m.start() < import_end) and not re.search(r"\.\s*$", source[max(0, m.start() - 16):m.start()])]
             if not other:
-                raise RuntimeError("module " + str(mid) + " imports named-only module " + str(target) + " as unused default " + local_name)
+                # Preserve module evaluation while dropping an unused default binding.
+                namespace_defaults += 1
+                return indent + 'import "' + spec + '" /* ' + str(target) + " */;"
             for occurrence in other:
                 tail = source[occurrence.end():]
                 property_access = re.match(r"\s*\.", tail) is not None
