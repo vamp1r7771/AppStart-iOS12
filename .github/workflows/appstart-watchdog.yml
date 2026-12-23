@@ -25,16 +25,9 @@ jobs:
           script: |
             const owner = context.repo.owner;
             const repo = context.repo.repo;
-            const workflowNames = new Set([
-              "Build AppStart 1.31 for iOS 12 (iPhone 5s)",
-              "Decompile AppStart Hermes bundle"
-            ]);
             const now = Date.now();
-            const { data } = await github.rest.actions.listWorkflowRunsForRepo({
-              owner, repo, per_page: 100, event: "push"
-            }).catch(async () => ({data: {workflow_runs: []}}));
 
-            // Fetch the two target workflow histories directly by filename.
+            // Read recent history for both stages of the AppStart pipeline.
             const files = [
               "build-appstart-ios12.yml",
               "decode-hbc.yml"
@@ -72,7 +65,7 @@ jobs:
                   `**Watchdog finding:** ${reason}`,
                   "",
                   "The watchdog does not edit application source code or launch unlimited builds. Inspect the linked run logs before changing code."
-                ].join("\n")
+                ].join("\\n")
               });
             }
 
@@ -91,16 +84,16 @@ jobs:
               const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
                 owner, repo, run_id: run.id, per_page: 100
               });
-              const failedJobs = jobsResponse.data.jobs.filter(job =>
+              const timedOutJobs = jobsResponse.data.jobs.filter(job =>
                 job.conclusion === "timed_out"
               );
-              const otherFailures = jobsResponse.data.jobs.filter(job =>
+              const otherFailedJobs = jobsResponse.data.jobs.filter(job =>
                 job.conclusion === "failure"
               );
 
               // Retry only a pure job-timeout failure, once. Never retry compile/test failures.
-              if (failedJobs.length > 0 &&
-                  otherFailures.length === 0 &&
+              if (timedOutJobs.length > 0 &&
+                  otherFailedJobs.length === 0 &&
                   run.run_attempt < 2) {
                 core.info(`Retrying timed-out jobs once for run ${run.id}`);
                 await github.rest.actions.reRunFailedJobs({
@@ -111,7 +104,7 @@ jobs:
 
               await reportOnce(
                 run,
-                run.run_attempt >= 2 && failedJobs.length > 0
+                run.run_attempt >= 2 && timedOutJobs.length > 0
                   ? "The one permitted timeout retry also failed. No further retries will be started."
                   : "Workflow failed for a non-timeout reason. No automatic rerun was started to avoid repeating a source-code failure."
               );
