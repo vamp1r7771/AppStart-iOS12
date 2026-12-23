@@ -191,4 +191,4 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-# Retry decompilation on a fresh push-triggered runner.
+# Retry decompilation on a fresh push-triggered runner; keep repair-contract checks in sync.
