@@ -228,13 +228,18 @@ for (const required of [
   if (!reactNativeRuntime.source.includes(required)) errors.push("Module 497: missing legacy React Native adapter: " + required);
 }
 const reanimatedTestHooks = readModule(1835);
-for (const required of ["global.expect", "globalThis.jest", "setUpTests"]) {
+for (const required of [
+  "global.expect",
+  "globalThis.jest",
+  "setUpTests",
+  "setUpTests requires global.expect in a Jest environment.",
+]) {
   if (!reanimatedTestHooks.source.includes(required)) errors.push("Module 1835: missing guarded Jest hook: " + required);
 }
-const testSetupStart = reanimatedTestHooks.source.indexOf("export function setUpTests()");
 for (const testImport of ['require("expect")', 'require("@jest/globals")']) {
-  const importAt = reanimatedTestHooks.source.indexOf(testImport);
-  if (testSetupStart < 0 || importAt < testSetupStart) errors.push("Module 1835: Jest helper import is outside setUpTests: " + testImport);
+  if (reanimatedTestHooks.source.includes(testImport)) {
+    errors.push("Module 1835: test-only Jest dependency remains in Metro graph: " + testImport);
+  }
 }
 
 const mUtils = readModule(1319);
