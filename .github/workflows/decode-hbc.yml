@@ -176,6 +176,19 @@ jobs:
           python3 scripts/prepare-legacy-metro-modules.py output/modules-js-fallback output/modules-metro
           du -sh output/modules-metro | tee output/legacy-metro-source-size.txt
 
+      - name: Upload diagnostics even when validation fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appstart-ios12-failure-diagnostics
+          path: |
+            output/modules/
+            output/modules-js-fallback/
+            output/*.txt
+            output/*.md
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload legacy Metro source for macOS build
         uses: actions/upload-artifact@v4
         with:
