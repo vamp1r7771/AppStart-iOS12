@@ -22,7 +22,32 @@ const failures = [];
 for (const name of files) {
   const file = path.join(root, name);
   const original = fs.readFileSync(file, "utf8");
-  const sourceFile = ts.createSourceFile(name, original, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
+  let normalized = original;
+
+  // Hermes decompilation can incorrectly turn the implicit arguments object
+  // into a named function parameter. That identifier is forbidden in strict
+  // mode; rename only the affected parameter and its function-local uses.
+  if (name === "module_145.js" || name === "module_381.js") {
+    const before = normalized;
+    normalized = normalized.replace("function consoleHandler(arguments, arg1, arg2)", "function consoleHandler(args, arg1, arg2)");
+    normalized = normalized.replace("_require = arguments;", "_require = args;");
+    normalized = normalized.replace("{ arguments: arguments }", "{ arguments: args }");
+    if (normalized === before || /function consoleHandler\\(arguments\\b/.test(normalized)) {
+      failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
+    }
+  }
+  if (name === "module_391.js") {
+    const before = normalized;
+    normalized = normalized.replace("function addConsoleBreadcrumb(level, arguments)", "function addConsoleBreadcrumb(level, args)");
+    normalized = normalized.replace("formatConsoleArgs(arguments)", "formatConsoleArgs(args)");
+    normalized = normalized.replace("if (arguments[0] === false)", "if (args[0] === false)");
+    normalized = normalized.replace("const substr = arguments.slice(1);", "const substr = args.slice(1);");
+    normalized = normalized.replace("const obj5 = { input: arguments, level };", "const obj5 = { input: args, level };");
+    if (normalized === before || /function addConsoleBreadcrumb\\(level, arguments\\b/.test(normalized)) {
+      failures.push(name + ": addConsoleBreadcrumb strict-mode parameter repair did not apply");
+    }
+  }
+  const sourceFile = ts.createSourceFile(name, normalized, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
   const positions = [];
   function visit(node, inAsyncNonGenerator) {
     let context = inAsyncNonGenerator;
@@ -37,7 +62,7 @@ for (const name of files) {
     ts.forEachChild(node, (child) => visit(child, context));
   }
   visit(sourceFile, false);
-  let updated = original;
+  let updated = normalized;
   for (const position of positions.sort((a, b) => b - a)) {
     if (updated.slice(position, position + 5) !== "yield") {
       failures.push(name + ": unexpected yield token at offset " + position);
