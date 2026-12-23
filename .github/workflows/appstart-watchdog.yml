@@ -1,0 +1,120 @@
+name: AppStart CI Watchdog
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  issues: write
+
+concurrency:
+  group: appstart-ci-watchdog
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect AppStart workflows and recover transient timeouts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const workflowNames = new Set([
+              "Build AppStart 1.31 for iOS 12 (iPhone 5s)",
+              "Decompile AppStart Hermes bundle"
+            ]);
+            const now = Date.now();
+            const { data } = await github.rest.actions.listWorkflowRunsForRepo({
+              owner, repo, per_page: 100, event: "push"
+            }).catch(async () => ({data: {workflow_runs: []}}));
+
+            // Fetch the two target workflow histories directly by filename.
+            const files = [
+              "build-appstart-ios12.yml",
+              "decode-hbc.yml"
+            ];
+            const allRuns = [];
+            for (const file of files) {
+              const response = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: file, per_page: 10
+              });
+              allRuns.push(...response.data.workflow_runs);
+            }
+
+            const openIssues = await github.rest.issues.listForRepo({
+              owner, repo, state: "open", per_page: 100
+            });
+            async function reportOnce(run, reason) {
+              const runUrl = run.html_url;
+              const exists = openIssues.data.some(issue =>
+                !issue.pull_request && issue.body?.includes(runUrl)
+              );
+              if (exists) return;
+              await github.rest.issues.create({
+                owner, repo,
+                title: `AppStart CI watchdog: ${run.name} #${run.run_number}`,
+                body: [
+                  "The hourly watchdog detected an AppStart workflow that needs attention.",
+                  "",
+                  `- Workflow: ${run.name}`,
+                  `- Run: [#${run.run_number}](${runUrl})`,
+                  `- Commit: ${run.head_sha}`,
+                  `- Status: ${run.status}`,
+                  `- Conclusion: ${run.conclusion || "not completed"}`,
+                  `- Attempt: ${run.run_attempt}`,
+                  "",
+                  `**Watchdog finding:** ${reason}`,
+                  "",
+                  "The watchdog does not edit application source code or launch unlimited builds. Inspect the linked run logs before changing code."
+                ].join("\n")
+              });
+            }
+
+            for (const run of allRuns) {
+              const ageMinutes = (now - Date.parse(run.created_at)) / 60000;
+              if (run.status === "queued" && ageMinutes >= 90) {
+                await reportOnce(run, `Still queued after ${Math.floor(ageMinutes)} minutes. This is likely runner capacity or GitHub queueing; the watchdog will not create duplicate builds.`);
+                continue;
+              }
+              if (run.status === "in_progress" && ageMinutes >= 240) {
+                await reportOnce(run, `Still running after ${Math.floor(ageMinutes)} minutes. Check the active job and runner logs.`);
+                continue;
+              }
+              if (run.status !== "completed" || run.conclusion !== "failure") continue;
+
+              const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
+                owner, repo, run_id: run.id, per_page: 100
+              });
+              const failedJobs = jobsResponse.data.jobs.filter(job =>
+                job.conclusion === "timed_out"
+              );
+              const otherFailures = jobsResponse.data.jobs.filter(job =>
+                job.conclusion === "failure"
+              );
+
+              // Retry only a pure job-timeout failure, once. Never retry compile/test failures.
+              if (failedJobs.length > 0 &&
+                  otherFailures.length === 0 &&
+                  run.run_attempt < 2) {
+                core.info(`Retrying timed-out jobs once for run ${run.id}`);
+                await github.rest.actions.reRunFailedJobs({
+                  owner, repo, run_id: run.id
+                });
+                continue;
+              }
+
+              await reportOnce(
+                run,
+                run.run_attempt >= 2 && failedJobs.length > 0
+                  ? "The one permitted timeout retry also failed. No further retries will be started."
+                  : "Workflow failed for a non-timeout reason. No automatic rerun was started to avoid repeating a source-code failure."
+              );
+            }
+
+            core.info(`Checked ${allRuns.length} recent AppStart workflow runs.`);
