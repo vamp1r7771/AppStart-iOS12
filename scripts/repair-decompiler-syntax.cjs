@@ -31,11 +31,11 @@ for (const name of files) {
     // Match formatting variants emitted by Hermes; this parameter name is
     // illegal in the strict-mode Metro module wrapper.
     // Hermes emits this as an object/class method (not a function declaration).
-    const signature = /consoleHandler\\s*\\(\\s*arguments\\s*,\\s*arg1\\s*,\\s*arg2\\s*\\)/;
+    const signature = /consoleHandler\s*\(\s*arguments\s*,\s*arg1\s*,\s*arg2\s*\)/;
     if (signature.test(normalized)) {
       normalized = normalized.replace(signature, "consoleHandler(args, arg1, arg2)");
-      normalized = normalized.replace(/_require\\s*=\\s*arguments\\s*;/g, "_require = args;");
-      normalized = normalized.replace(/\\{\\s*arguments\\s*:\\s*arguments\\s*\\}/g, "{ arguments: args }");
+      normalized = normalized.replace(/_require\s*=\s*arguments\s*;/g, "_require = args;");
+      normalized = normalized.replace(/\{\s*arguments\s*:\s*arguments\s*\}/g, "{ arguments: args }");
     }
     if (signature.test(normalized)) {
       failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
