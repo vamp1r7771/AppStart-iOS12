@@ -225,7 +225,7 @@ jobs:
                       output.append("platform :ios, '12.4'")
                       platform_found = True
                   continue
-              if "use_flipper!" in line or "FlipperConfiguration" in line:
+              if "use_flipper!" in line or "FlipperConfiguration" in line or ":flipper_configuration" in line:
                   continue
               output.append(line)
           if not platform_found:
