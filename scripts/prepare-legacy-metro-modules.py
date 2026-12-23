@@ -215,6 +215,16 @@ def convert(modules, output: Path):
         source = item["source"]
         deps = set(item["deps"])
 
+        # Reanimated's test-only matcher helper is statically reachable through
+        # its barrel, but Jest is not part of the production app. Keep the
+        # helper compatible with Jest's global expect while removing its
+        # optional package requires from the Metro production graph.
+        if mid == 1835:
+            source = source.replace('require("expect")', "global.expect")
+            source = source.replace('require("@jest/globals").expect', "global.expect")
+            if 'require("expect")' in source or 'require("@jest/globals")' in source:
+                raise RuntimeError("module 1835 still contains external Jest requires")
+
         # Hermes emits several namespace-style Metro imports as default imports.
         # If the target exports named values only, a true ESM default import would
         # be undefined. Rebind it as a namespace, but only when all references
