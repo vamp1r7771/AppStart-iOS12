@@ -37,6 +37,7 @@ on:
       - "scripts/patch-legacy-react-modules.cjs"
       - "scripts/patch-reanimated-jest-test-hooks.cjs"
       - "scripts/prepare-legacy-metro-modules.py"
+      - "scripts/namespace-import-refs.cjs"
       - "scripts/patch-url-utils-regex-bindings.cjs"
       - "scripts/patch-app-analytics-module.cjs"
       - "scripts/patch-codepush-wrapper.cjs"
