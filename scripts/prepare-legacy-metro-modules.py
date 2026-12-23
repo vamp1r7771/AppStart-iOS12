@@ -141,11 +141,15 @@ def convert(modules, output: Path):
             for occurrence in other:
                 tail = source[occurrence.end():]
                 property_access = re.match(r"\s*\.", tail) is not None
+                namespace_alias = re.search(
+                    r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
+                    source[max(0, occurrence.start() - 96):occurrence.start()],
+                ) is not None
                 wildcard_wrap = re.match(r"\s*\)", tail) is not None and re.search(
                     r"\b(?:_interopRequireWildcard|module_1)\s*\(\s*$",
                     source[max(0, occurrence.start() - 128):occurrence.start()],
                 ) is not None
-                if not property_access and not wildcard_wrap:
+                if not property_access and not namespace_alias and not wildcard_wrap:
                     raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " from target " + str(target) + " outside namespace property access or wildcard wrapping; uses=" + repr([source[max(0, o.start()-100):min(len(source), o.end()+140)].replace("\\n", " ") for o in other[:8]]))
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
