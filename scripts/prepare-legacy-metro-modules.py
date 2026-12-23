@@ -155,6 +155,10 @@ def convert(modules, output: Path):
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
 
+        import_targets = {
+            spec: int(id_text)
+            for _indent, _local, spec, id_text in DEFAULT_IMPORT_ID.findall(source)
+        }
         source = DEFAULT_IMPORT_ID.sub(correct_default_import, source)
         namespace_default_count += namespace_defaults
 
@@ -193,7 +197,9 @@ def convert(modules, output: Path):
             tail = source[match.end():]
             prop_match = re.match(r"\s*\.\s*([A-Za-z_$][\w$]*)", tail)
             property_name = prop_match.group(1) if prop_match else None
-            target = resolve_name(name, deps, names, modules, property_name)
+            target = import_targets.get(name)
+            if target is None:
+                target = resolve_name(name, deps, names, modules, property_name)
             if target is None:
                 if name.startswith("module_") and name[7:].isdigit():
                     unresolved.append("module " + str(mid) + ": " + name)
