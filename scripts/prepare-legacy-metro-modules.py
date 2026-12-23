@@ -139,6 +139,143 @@ def convert(modules, output: Path):
                 namespace_defaults += 1
                 return indent + 'import "' + spec + '" /* ' + str(target) + " */;"
             for occurrence in other:
+                # A module specifier string can contain the same text as the
+                # imported local binding (e.g. require("DEFAULT_BUFFER_SIZE")).
+                # It is not a JavaScript variable reference and must not be
+                # counted by this namespace-use validator.
+                before = source[max(0, occurrence.start() - 32):occurrence.start()]
+                if re.search(r'\brequire\(\s*["\']
+                namespace_alias = re.search(
+                    r"\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*$",
+                    source[max(0, occurrence.start() - 96):occurrence.start()],
+                ) is not None
+                wildcard_wrap = re.match(r"\s*\)", tail) is not None and re.search(
+                    r"\b(?:_interopRequireWildcard|module_1)\s*\(\s*$",
+                    source[max(0, occurrence.start() - 128):occurrence.start()],
+                ) is not None
+                if not property_access and not namespace_alias and not wildcard_wrap:
+                    context = source[max(0, occurrence.start()-180):min(len(source), occurrence.end()+220)].replace("\\n", " ")
+                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " from target " + str(target) + " outside namespace property access or wildcard wrapping; offending use=" + repr(context))
+            namespace_defaults += 1
+            return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
+
+        import_targets = {
+            spec: int(id_text)
+            for _indent, _local, spec, id_text in DEFAULT_IMPORT_ID.findall(source)
+        }
+        source = DEFAULT_IMPORT_ID.sub(correct_default_import, source)
+        namespace_default_count += namespace_defaults
+
+        def import_replace(match):
+            nonlocal import_count
+            prefix, _spec, suffix, id_text = match.groups()
+            target = int(id_text)
+            if target not in modules:
+                raise RuntimeError("module " + str(mid) + " imports missing ID " + str(target))
+            import_count += 1
+            return prefix + "./module_" + str(target) + suffix
+
+        source = IMPORT_ID.sub(import_replace, source)
+
+        def bare_import_replace(match):
+            nonlocal import_count
+            prefix, spec, suffix = match.groups()
+            target = None
+            direct = re.fullmatch(r"module_(\d+)", spec)
+            if direct and int(direct.group(1)) in modules:
+                target = int(direct.group(1))
+            elif spec not in ("react", "react-native"):
+                target = resolve_name(spec, deps, names, modules)
+            if target is None:
+                if spec.startswith("module_") and spec[7:].isdigit():
+                    raise RuntimeError("module " + str(mid) + " imports absent " + spec)
+                return match.group(0)
+            import_count += 1
+            return prefix + "./module_" + str(target) + suffix
+
+        source = BARE_IMPORT.sub(bare_import_replace, source)
+
+        def require_replace(match):
+            nonlocal require_count
+            _quote, name = match.groups()
+            tail = source[match.end():]
+            prop_match = re.match(r"\s*\.\s*([A-Za-z_$][\w$]*)", tail)
+            property_name = prop_match.group(1) if prop_match else None
+            target = import_targets.get(name)
+            if target is None:
+                target = resolve_name(name, deps, names, modules, property_name)
+            if target is None:
+                if name.startswith("module_") and name[7:].isdigit():
+                    unresolved.append("module " + str(mid) + ": " + name)
+                return match.group(0)
+            require_count += 1
+            return 'require("./module_' + str(target) + '")'
+
+        source = REQUIRE.sub(require_replace, source)
+        source, removed = GLOBAL_REQUIRE_DECL.subn("", source)
+        global_alias_count += removed
+        source = source.replace("globalThis.__r", "require")
+        (output / ("module_" + str(mid) + ".js")).write_text(source, encoding="utf-8")
+
+    if unresolved:
+        raise RuntimeError("unresolved module requires: " + repr(unresolved[:100]))
+
+    bare_imports = []
+    bare_requires = []
+    for file in output.glob("module_*.js"):
+        source = file.read_text(encoding="utf-8")
+        for line in source.splitlines():
+            match = re.match(r'^\s*(?:import\s+.+?\s+from|export\s+.+?\s+from)\s+["\']([^"\']+)["\']', line)
+            if match:
+                spec = match.group(1)
+                if not spec.startswith(("./", "../")) and spec not in ("react", "react-native"):
+                    bare_imports.append(file.name + ": " + spec)
+        for match in REQUIRE.finditer(source):
+            spec = match.group(2)
+            if not spec.startswith(("./", "../")) and spec not in ("react", "react-native"):
+                bare_requires.append(file.name + ": " + spec)
+    if bare_imports or bare_requires:
+        raise RuntimeError("unmapped internal references: " + repr((bare_imports[:50], bare_requires[:50])))
+
+    # Metro requires a statically analyzable string literal. Dynamic require
+    # arguments beginning with an identifier are forbidden after adapters run.
+    dynamic_calls = []
+    for file in output.glob("module_*.js"):
+        source = file.read_text(encoding="utf-8")
+        for match in re.finditer(r"\brequire\s*\(\s*[A-Za-z_$]", source):
+            line = source[:match.start()].count("\n") + 1
+            dynamic_calls.append(file.name + ":" + str(line))
+    if dynamic_calls:
+        raise RuntimeError("dynamic require() calls cannot be bundled by Metro: " + repr(dynamic_calls[:100]))
+    (output / "appstart-entry.js").write_text('import "./module_0";\n', encoding="utf-8")
+    print("Recovered modules: " + str(len(modules)))
+    print("Static imports mapped: " + str(import_count))
+    print("Literal Metro requires mapped: " + str(require_count))
+    print("globalThis.__r aliases removed: " + str(global_alias_count))
+    print("Named-only default imports converted to namespace imports: " + str(namespace_default_count))
+    print("Remaining external imports: react, react-native")
+    print("Metro source directory: " + str(output))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("modules_dir", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    args = parser.parse_args()
+    modules = parse_modules(args.modules_dir)
+    if args.output_dir.exists():
+        shutil.rmtree(args.output_dir)
+    convert(modules, args.output_dir)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:
+        print("ERROR: " + str(exc), file=sys.stderr)
+        sys.exit(1)
+, before):
+                    continue
                 tail = source[occurrence.end():]
                 property_access = re.match(r"\s*(?:\.|\)\s*\.)", tail) is not None
                 namespace_alias = re.search(
