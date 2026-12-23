@@ -105,6 +105,56 @@ def resolve_name(name, deps, names, modules, property_name=None):
     return None
 
 
+def mask_non_code(source: str) -> str:
+    """Replace strings and comments with spaces while preserving offsets/newlines."""
+    chars = list(source)
+    i = 0
+    state = "code"
+    quote = ""
+    while i < len(chars):
+        ch = chars[i]
+        nxt = chars[i + 1] if i + 1 < len(chars) else ""
+        if state == "code":
+            if ch in ("'", '"', "`"):
+                quote = ch
+                chars[i] = " "
+                state = "string"
+            elif ch == "/" and nxt == "/":
+                chars[i] = chars[i + 1] = " "
+                i += 1
+                state = "line"
+            elif ch == "/" and nxt == "*":
+                chars[i] = chars[i + 1] = " "
+                i += 1
+                state = "block"
+        elif state == "string":
+            if ch == "\\\\":
+                chars[i] = " "
+                if i + 1 < len(chars):
+                    if chars[i + 1] != "\\n":
+                        chars[i + 1] = " "
+                    i += 1
+            elif ch == quote:
+                chars[i] = " "
+                state = "code"
+            elif ch != "\\n":
+                chars[i] = " "
+        elif state == "line":
+            if ch == "\\n":
+                state = "code"
+            else:
+                chars[i] = " "
+        elif state == "block":
+            if ch == "*" and nxt == "/":
+                chars[i] = chars[i + 1] = " "
+                i += 1
+                state = "code"
+            elif ch != "\\n":
+                chars[i] = " "
+        i += 1
+    return "".join(chars)
+
+
 def convert(modules, output: Path):
     names = build_names(modules)
     output.mkdir(parents=True, exist_ok=True)
