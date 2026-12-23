@@ -16,7 +16,7 @@ const marker = /^\/\/ Module ID: 1835\s*$/m;
 const matches = files.filter((name) => marker.test(fs.readFileSync(path.join(root, name), "utf8")));
 if (matches.length !== 1) throw new Error("Module 1835: expected one file, found " + matches.length);
 const source = fs.readFileSync(path.join(root, matches[0]), "utf8");
-for (const required of ["globalThis.jest", "globalThis.expect", "export function setUpTests()"]) {
+for (const required of ["globalThis.jest", "global.expect", "export function setUpTests()"]) {
   if (!source.includes(required)) throw new Error("Module 1835: expected test-only global missing: " + required);
 }
 for (const forbidden of ['require("expect")', 'require("@jest/globals")']) {
