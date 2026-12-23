@@ -191,7 +191,7 @@ def convert(modules, output: Path):
     )
     source = source.replace(
         "export function BottomTabView(tabBar) {",
-        "export function BottomTabView(tabBar) {\\n  let react_native;",
+        "export function BottomTabView(tabBar) {\n  let react_native;",
     )
     source = source.replace(
         "react_native = react_native.Animated;",
