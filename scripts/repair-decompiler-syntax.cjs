@@ -24,13 +24,8 @@ for (const name of files) {
   const original = fs.readFileSync(file, "utf8");
   let normalized = original;
 
-  // Hermes decompilation can incorrectly turn the implicit arguments object
-  // into a named function parameter. That identifier is forbidden in strict
-  // mode; rename only the affected parameter and its function-local uses.
-  // Hermes extraction filenames are descriptive (for example,
-  // 145_captureConsoleIntegration.js), while the Metro preparation step later
-  // renumbers them to module_145.js. Match the actual function signature,
-  // not the filename, so the repair cannot silently miss renamed modules.
+  // Rename decompiler-generated function parameters named "arguments":
+  // the identifier is forbidden as a formal parameter in strict-mode modules.
   const consoleHandlerSignature = /consoleHandler\s*\(\s*arguments\s*,\s*arg1\s*,\s*arg2\s*\)/;
   if (consoleHandlerSignature.test(normalized)) {
     normalized = normalized.replace(consoleHandlerSignature, "consoleHandler(args, arg1, arg2)");
@@ -40,24 +35,25 @@ for (const name of files) {
   if (consoleHandlerSignature.test(normalized)) {
     failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
   }
-  if (name === "module_391.js") {
-    const before = normalized;
-    normalized = normalized.replace("function addConsoleBreadcrumb(level, arguments)", "function addConsoleBreadcrumb(level, args)");
-    normalized = normalized.replace("formatConsoleArgs(arguments)", "formatConsoleArgs(args)");
-    normalized = normalized.replace("obj2 = { arguments: arguments, logger: \"console\" };", "obj2 = { arguments: args, logger: \"console\" };");
-    normalized = normalized.replace("if (arguments[0] === false)", "if (args[0] === false)");
-    normalized = normalized.replace("const substr = arguments.slice(1);", "const substr = args.slice(1);");
-    normalized = normalized.replace("const obj5 = { input: arguments, level };", "const obj5 = { input: args, level };");
-    if (normalized.includes("function addConsoleBreadcrumb(level, arguments")) {
-      failures.push(name + ": addConsoleBreadcrumb strict-mode parameter repair did not apply");
-    }
+
+  const breadcrumbSignature = /function addConsoleBreadcrumb\(level,\s*arguments\)/;
+  if (breadcrumbSignature.test(normalized)) {
+    normalized = normalized.replace(breadcrumbSignature, "function addConsoleBreadcrumb(level, args)");
+    normalized = normalized.replace(/formatConsoleArgs\(arguments\)/g, "formatConsoleArgs(args)");
+    normalized = normalized.replace(/\{\s*arguments\s*:\s*arguments\s*,\s*logger:/g, "{ arguments: args, logger:");
+    normalized = normalized.replace(/if\s*\(arguments\[0\]\s*===\s*false\)/g, "if (args[0] === false)");
+    normalized = normalized.replace(/arguments\.slice\(1\)/g, "args.slice(1)");
+    normalized = normalized.replace(/\{\s*input:\s*arguments\s*,\s*level\s*\}/g, "{ input: args, level }");
   }
+  if (breadcrumbSignature.test(normalized)) {
+    failures.push(name + ": addConsoleBreadcrumb strict-mode parameter repair did not apply");
+  }
+
   const sourceFile = ts.createSourceFile(name, normalized, ts.ScriptTarget.Latest, true, ts.ScriptKind.JSX);
   const positions = [];
   function visit(node, inAsyncNonGenerator) {
     let context = inAsyncNonGenerator;
     if (ts.isFunctionLike(node)) {
-      // A nested function starts a new context; do not inherit its parent async status.
       context = !!node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) && !node.asteriskToken;
     }
     if (ts.isYieldExpression(node) && context) {
@@ -77,7 +73,6 @@ for (const name of files) {
   }
   if (positions.length) { convertedYields += positions.length; yieldModules += 1; }
 
-  // Restore the missing Fragment identifier in the exact malformed keyed JSX shape.
   const fragmentPattern = /< key=(\{[^}\n]*\})>(\{(?:items|tmp)\})<\/>/g;
   let fragmentCount = 0;
   updated = updated.replace(fragmentPattern, (_match, key, child) => {
@@ -96,8 +91,6 @@ for (const name of files) {
 
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
 
-// Parse-check every module, including JSX. Transpiled output is discarded:
-// this is a syntax gate, not proof that the recovered graph is executable.
 const syntaxErrors = [];
 for (const name of files) {
   const source = fs.readFileSync(path.join(root, name), "utf8");
