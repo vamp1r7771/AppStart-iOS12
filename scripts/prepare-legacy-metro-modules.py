@@ -184,18 +184,16 @@ def convert(modules, output: Path):
         # Restore two decompiler name-collision cases before import analysis.
         # NativeViewGestureHandler is a named export used as a JSX component.
         if mid == 2409:
-            source = re.sub(
-                r'(<\/?)(NativeViewGestureHandler)(?=[\s/>])',
-                r'\1\2.NativeViewGestureHandler',
-                source,
-            )
+            source = source.replace(
+                'import NativeViewGestureHandler from "NativeViewGestureHandler" /* 2410 */;',
+                'import { NativeViewGestureHandler, nativeViewProps } from "NativeViewGestureHandler" /* 2410 */;',
+            ).replace("NativeViewGestureHandler.nativeViewProps", "nativeViewProps")
         # safeAreaInsets was incorrectly assigned to the imported RN namespace;
         # it is unused in this recovered function and clobbers the import binding.
         if mid == 3388:
-            source = source.replace(
-                "({ safeAreaInsets: react_native, detachInactiveScreens } = tabBar);",
-                "({ detachInactiveScreens } = tabBar);",
-            )
+            original = "({ safeAreaInsets: react_native, detachInactiveScreens } = tabBar);"
+            replacement = "({ detachInactiveScreens } = tabBar);"
+            source = source.replace(original, replacement + " " * (len(original) - len(replacement)))
 
         # Hermes emits several namespace-style Metro imports as default imports.
         # If the target exports named values only, a true ESM default import would
