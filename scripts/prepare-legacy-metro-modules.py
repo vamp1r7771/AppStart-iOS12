@@ -199,7 +199,7 @@ def convert(modules, output: Path):
                 tail = source[occurrence.end():]
                 # Object-literal keys (for example { Bezier: Bezier.value })
                 # are property names, not references to the imported binding.
-                if re.match(r"\\s*:", tail):
+                if re.match(r"\s*:", tail):
                     continue
                 # A module specifier string can contain the same text as the
                 # imported local binding (e.g. require("DEFAULT_BUFFER_SIZE")).
