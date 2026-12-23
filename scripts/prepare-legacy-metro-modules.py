@@ -128,19 +128,19 @@ def mask_non_code(source: str) -> str:
                 i += 1
                 state = "block"
         elif state == "string":
-            if ch == "\\\\":
+            if ch == "\\":
                 chars[i] = " "
                 if i + 1 < len(chars):
-                    if chars[i + 1] != "\\n":
+                    if chars[i + 1] != "\n":
                         chars[i + 1] = " "
                     i += 1
             elif ch == quote:
                 chars[i] = " "
                 state = "code"
-            elif ch != "\\n":
+            elif ch != "\n":
                 chars[i] = " "
         elif state == "line":
-            if ch == "\\n":
+            if ch == "\n":
                 state = "code"
             else:
                 chars[i] = " "
