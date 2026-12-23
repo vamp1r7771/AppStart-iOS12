@@ -185,8 +185,8 @@ def convert(modules, output: Path):
         # NativeViewGestureHandler is a named export used as a JSX component.
         if mid == 2409:
             source = re.sub(
-                r'(<\\/?)(NativeViewGestureHandler)(?=[\\s/>])',
-                r'\\1\\2.NativeViewGestureHandler',
+                r'(<\/?)(NativeViewGestureHandler)(?=[\s/>])',
+                r'\1\2.NativeViewGestureHandler',
                 source,
             )
         # safeAreaInsets was incorrectly assigned to the imported RN namespace;
@@ -200,7 +200,7 @@ def convert(modules, output: Path):
         # Hermes emits several namespace-style Metro imports as default imports.
         # If the target exports named values only, a true ESM default import would
         # be undefined. Rebind it as a namespace, but only when all references
-        # are property access (never silently convert a called/default value).
+        # are property access or namespace values (never convert callable defaults).
         namespace_defaults = 0
 
         def correct_default_import(match):
@@ -269,10 +269,10 @@ def convert(modules, output: Path):
                 # (for example passed to a registry, returned, or copied with
                 # Object.assign). That is valid after converting to import * as.
                 # Direct calls/construction and JSX component tags are not.
-                direct_call = re.match(r"\\s*\\(", tail) is not None
-                direct_construct = re.search(r"\\bnew\\s+$", before) is not None
-                jsx_component = re.search(r"<\\/?\\s*$", before) is not None
-                assignment_target = re.match(r"\\s*(?:=|\\+=|-=|\\*=|/=|\\+\\+|--)", tail) is not None
+                direct_call = re.match(r"\s*\(", tail) is not None
+                direct_construct = re.search(r"\bnew\s+$", before) is not None
+                jsx_component = re.search(r"<\/?\s*$", before) is not None
+                assignment_target = re.match(r"\s*(?:=|\+=|-=|\*=|/=|\+\+|--)", tail) is not None
                 if (
                     not property_access
                     and not namespace_alias
