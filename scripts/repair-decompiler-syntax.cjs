@@ -32,7 +32,7 @@ for (const name of files) {
     normalized = normalized.replace("function consoleHandler(arguments, arg1, arg2)", "function consoleHandler(args, arg1, arg2)");
     normalized = normalized.replace("_require = arguments;", "_require = args;");
     normalized = normalized.replace("{ arguments: arguments }", "{ arguments: args }");
-    if (normalized === before || normalized.includes("function consoleHandler(arguments")) {
+    if (normalized.includes("function consoleHandler(arguments")) {
       failures.push(name + ": consoleHandler strict-mode parameter repair did not apply");
     }
   }
@@ -40,10 +40,11 @@ for (const name of files) {
     const before = normalized;
     normalized = normalized.replace("function addConsoleBreadcrumb(level, arguments)", "function addConsoleBreadcrumb(level, args)");
     normalized = normalized.replace("formatConsoleArgs(arguments)", "formatConsoleArgs(args)");
+    normalized = normalized.replace("obj2 = { arguments: arguments, logger: \"console\" };", "obj2 = { arguments: args, logger: \"console\" };");
     normalized = normalized.replace("if (arguments[0] === false)", "if (args[0] === false)");
     normalized = normalized.replace("const substr = arguments.slice(1);", "const substr = args.slice(1);");
     normalized = normalized.replace("const obj5 = { input: arguments, level };", "const obj5 = { input: args, level };");
-    if (normalized === before || normalized.includes("function addConsoleBreadcrumb(level, arguments")) {
+    if (normalized.includes("function addConsoleBreadcrumb(level, arguments")) {
       failures.push(name + ": addConsoleBreadcrumb strict-mode parameter repair did not apply");
     }
   }
