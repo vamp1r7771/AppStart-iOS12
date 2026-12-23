@@ -86,8 +86,12 @@ jobs:
                   owner, repo, run_id: latestBuild.id, per_page: 100
                 });
                 const jobs = jobsResponse.data.jobs;
+                // GitHub can set started_at when it creates a job even if no
+                // hosted runner was ever assigned. runner_id=0 and an empty
+                // runner_name are the reliable no-runner indicators.
                 const runnerNotAssigned = jobs.length === 0 || jobs.every(job =>
-                  !job.started_at && !job.runner_id &&
+                  (!job.runner_id || job.runner_id === 0) &&
+                  !job.runner_name &&
                   (job.status === "queued" || job.status === "completed")
                 );
                 if (runnerNotAssigned) {
