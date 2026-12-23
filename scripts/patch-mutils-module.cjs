@@ -9,64 +9,37 @@ if (!root || !fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
   process.exit(2);
 }
 const files = fs.readdirSync(root).filter((name) => name.endsWith(".js"));
-const marker = /^\/\/ Module ID: 1319\s*$/m;
+const marker = /^\\/\\/ Module ID: 1319\\s*$/m;
 const matches = files.filter((name) => marker.test(fs.readFileSync(path.join(root, name), "utf8")));
 if (matches.length !== 1) throw new Error("Module 1319: expected one file, found " + matches.length);
 const file = path.join(root, matches[0]);
 let source = fs.readFileSync(file, "utf8");
-function replaceOnce(before, after, label) {
-  const count = source.split(before).length - 1;
-  if (count !== 1) throw new Error(label + ": expected one source block, found " + count);
-  source = source.replace(before, after);
+
+function replaceExport(name, replacement) {
+  const pattern = new RegExp(
+    "export\\s+const\\s+" + name + "\\s*=\\s*\\(\\(\\)\\s*=>\\s*\\{[\\s\\S]*?\\n\\}\\)\\(\\);"
+  );
+  const matches = source.match(pattern);
+  if (!matches || matches.length !== 1) {
+    throw new Error(name + ": expected one exported Hermes closure, found " + (matches ? matches.length : 0));
+  }
+  source = source.replace(pattern, replacement);
 }
-const getBefore = [
-  "export const getM = (() => {",
-  "  let closure_0;",
-  "  let closure_1;",
-  "  _asyncToGenerator = _asyncToGenerator.default(async () => {",
-  "    const tmp = m;",
-  "    if (tmp) {",
-  "      return await closure_2_1.getM();",
-  "    } else {",
-  "      return false;",
-  "    }",
-  "  });",
-  "  return function getM() {",
-  "    return closure_0(...arguments);",
-  "  };",
-  "})();"
-].join("\n");
-const getAfter = [
+
+replaceExport("getM", [
   "export async function getM() {",
   "  if (!MUtils) return false;",
   "  return await MUtils.getM();",
   "}"
-].join("\n");
-replaceOnce(getBefore, getAfter, "getM Hermes closure");
-const setBefore = [
-  "export const setM = (() => {",
-  "  let closure_0;",
-  "  let closure_1;",
-  "  _asyncToGenerator = _asyncToGenerator.default(async (arg0) => {",
-  "    const tmp = m;",
-  "    if (tmp) {",
-  "      return await closure_2_1.setM(arg0);",
-  "    } else {",
-  "      return false;",
-  "    }",
-  "  });",
-  "  return function setM(arg0) {",
-  "    return closure_0(...arguments);",
-  "  };",
-  "})();"
-].join("\n");
-const setAfter = [
+].join("\n"));
+
+replaceExport("setM", [
   "export async function setM(value) {",
   "  if (!MUtils) return false;",
   "  return await MUtils.setM(value);",
   "}"
-].join("\n");
-replaceOnce(setBefore, setAfter, "setM Hermes closure");
+].join("\n"));
+
 if (source.includes("closure_2_1") || source.includes("const tmp = m;")) {
   throw new Error("Module 1319: unresolved MUtils placeholder remains");
 }
