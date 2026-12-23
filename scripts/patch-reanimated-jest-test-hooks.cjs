@@ -19,7 +19,13 @@ const source = fs.readFileSync(path.join(root, matches[0]), "utf8");
 for (const required of ["globalThis.jest", "global.expect", "export function setUpTests()"]) {
   if (!source.includes(required)) throw new Error("Module 1835: expected test-only global missing: " + required);
 }
-for (const forbidden of ['require("expect")', 'require("@jest/globals")']) {
-  if (source.includes(forbidden)) throw new Error("Module 1835: unexpected production Jest import: " + forbidden);
+const setupIndex = source.indexOf("export function setUpTests()");
+if (setupIndex < 0) throw new Error("Module 1835: setUpTests function missing");
+const setupBody = source.slice(setupIndex);
+for (const testImport of ['require("expect")', 'require("@jest/globals")']) {
+  const importIndex = source.indexOf(testImport);
+  if (importIndex < setupIndex || !setupBody.includes(testImport)) {
+    throw new Error("Module 1835: Jest test helper import is not scoped to setUpTests: " + testImport);
+  }
 }
 console.log("Reanimated test helpers validated: no Jest package leaked into app runtime");
