@@ -149,7 +149,7 @@ def mask_non_code(source: str) -> str:
                 chars[i] = chars[i + 1] = " "
                 i += 1
                 state = "code"
-            elif ch != "\\n":
+            elif ch != "\n":
                 chars[i] = " "
         i += 1
     return "".join(chars)
@@ -196,6 +196,11 @@ def convert(modules, output: Path):
                 namespace_defaults += 1
                 return indent + 'import "' + spec + '" /* ' + str(target) + " */;"
             for occurrence in other:
+                tail = source[occurrence.end():]
+                # Object-literal keys (for example { Bezier: Bezier.value })
+                # are property names, not references to the imported binding.
+                if re.match(r"\\s*:", tail):
+                    continue
                 # A module specifier string can contain the same text as the
                 # imported local binding (e.g. require("DEFAULT_BUFFER_SIZE")).
                 # It is not a JavaScript variable reference and must not be
