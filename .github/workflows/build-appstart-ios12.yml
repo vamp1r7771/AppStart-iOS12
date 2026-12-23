@@ -141,7 +141,7 @@ jobs:
             'dependencies.@react-native-community/netinfo=11.3.1' \
             'dependencies.react-native-code-push=8.3.1' \
             'dependencies.react-native-image-picker=5.7.3' \
-            'dependencies.react-native-appsflyer=6.15.2' \
+            'dependencies.react-native-appsflyer=6.15.1' \
             'dependencies.@react-native-community/push-notification-ios=1.11.0' \
             'dependencies.react-native-localize=3.0.6' \
             'dependencies.react-native-share=10.2.1' \
