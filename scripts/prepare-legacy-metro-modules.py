@@ -133,7 +133,7 @@ def convert(modules, output: Path):
                 return match.group(0)
             occurrences = list(re.finditer(r"\b" + re.escape(local_name) + r"\b", source))
             import_start, import_end = match.span()
-            other = [m for m in occurrences if not (import_start <= m.start() < import_end)]
+            other = [m for m in occurrences if not (import_start <= m.start() < import_end) and not re.search(r"\\.\\s*$", source[max(0, m.start() - 16):m.start()])]
             if not other:
                 raise RuntimeError("module " + str(mid) + " imports named-only module " + str(target) + " as unused default " + local_name)
             for occurrence in other:
