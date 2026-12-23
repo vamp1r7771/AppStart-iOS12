@@ -146,7 +146,7 @@ def convert(modules, output: Path):
                     source[max(0, occurrence.start() - 128):occurrence.start()],
                 ) is not None
                 if not property_access and not wildcard_wrap:
-                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " outside namespace property access or wildcard wrapping")
+                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " from target " + str(target) + " outside namespace property access or wildcard wrapping; uses=" + repr([source[max(0, o.start()-100):min(len(source), o.end()+140)].replace("\\n", " ") for o in other[:8]]))
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
 
