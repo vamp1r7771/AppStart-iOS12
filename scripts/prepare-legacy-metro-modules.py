@@ -136,8 +136,15 @@ def convert(modules, output: Path):
             other = [m for m in occurrences if not (import_start <= m.start() < import_end)]
             if not other:
                 raise RuntimeError("module " + str(mid) + " imports named-only module " + str(target) + " as unused default " + local_name)
-            if any(not re.match(r"\s*\.", source[m.end():]) for m in other):
-                raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " outside namespace property access")
+            for occurrence in other:
+                tail = source[occurrence.end():]
+                property_access = re.match(r"\s*\.", tail) is not None
+                wildcard_wrap = re.match(r"\s*\)", tail) is not None and re.search(
+                    r"\b_interopRequireWildcard\s*\(\s*$",
+                    source[max(0, occurrence.start() - 128):occurrence.start()],
+                ) is not None
+                if not property_access and not wildcard_wrap:
+                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " outside namespace property access or wildcard wrapping")
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
 
