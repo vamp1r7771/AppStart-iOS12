@@ -170,6 +170,40 @@ def namespace_import_references(modules):
 
 
 def convert(modules, output: Path):
+    # Normalize two decompiler binding collisions before TypeScript resolves imports.
+    source = modules[2409]["source"].replace(
+        'import NativeViewGestureHandler from "NativeViewGestureHandler" /* 2410 */;',
+        'import { NativeViewGestureHandler, nativeViewProps } from "NativeViewGestureHandler" /* 2410 */;',
+    ).replace("NativeViewGestureHandler.nativeViewProps", "nativeViewProps")
+    modules[2409]["source"] = source
+    modules[2409]["file"].write_text(source, encoding="utf-8")
+
+    source = modules[3388]["source"]
+    source = source.replace(
+        'import react_native from "react-native" /* 3389 */;',
+        'import react_native_namespace from "react-native" /* 3389 */;',
+    )
+    source = source.replace("react_native.FadeTransition", "react_native_namespace.FadeTransition")
+    source = source.replace("react_native.ShiftTransition", "react_native_namespace.ShiftTransition")
+    source = source.replace(
+        "({ safeAreaInsets: react_native, detachInactiveScreens } = tabBar);",
+        "({ detachInactiveScreens } = tabBar);",
+    )
+    source = source.replace(
+        "export function BottomTabView(tabBar) {",
+        "export function BottomTabView(tabBar) {\\n  let react_native;",
+    )
+    source = source.replace(
+        "react_native = react_native.Animated;",
+        "react_native = react_native_namespace.Animated;",
+    )
+    source = source.replace(
+        "react_native.StyleSheet.absoluteFill",
+        "react_native_namespace.StyleSheet.absoluteFill",
+    )
+    modules[3388]["source"] = source
+    modules[3388]["file"].write_text(source, encoding="utf-8")
+
     names = build_names(modules)
     imported_references = namespace_import_references(modules)
     output.mkdir(parents=True, exist_ok=True)
@@ -180,20 +214,6 @@ def convert(modules, output: Path):
     for mid, item in modules.items():
         source = item["source"]
         deps = set(item["deps"])
-
-        # Restore two decompiler name-collision cases before import analysis.
-        # NativeViewGestureHandler is a named export used as a JSX component.
-        if mid == 2409:
-            source = source.replace(
-                'import NativeViewGestureHandler from "NativeViewGestureHandler" /* 2410 */;',
-                'import { NativeViewGestureHandler, nativeViewProps } from "NativeViewGestureHandler" /* 2410 */;',
-            ).replace("NativeViewGestureHandler.nativeViewProps", "nativeViewProps")
-        # safeAreaInsets was incorrectly assigned to the imported RN namespace;
-        # it is unused in this recovered function and clobbers the import binding.
-        if mid == 3388:
-            original = "({ safeAreaInsets: react_native, detachInactiveScreens } = tabBar);"
-            replacement = "({ detachInactiveScreens } = tabBar);"
-            source = source.replace(original, replacement + " " * (len(original) - len(replacement)))
 
         # Hermes emits several namespace-style Metro imports as default imports.
         # If the target exports named values only, a true ESM default import would
