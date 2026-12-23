@@ -136,9 +136,9 @@ def convert(modules, output: Path):
             other = [
                 m for m in occurrences
                 if not (import_start <= m.start() < import_end)
-                and not re.search(r"\\.\\s*$", source[max(0, m.start() - 16):m.start()])
+                and not re.search(r"\.\s*$", source[max(0, m.start() - 16):m.start()])
                 # The recovered module header repeats its name in comments.
-                and not re.match(r"\\s*//", source[source.rfind("\\n", 0, m.start()) + 1:m.start()])
+                and not re.match(r"\s*//", source[source.rfind("\n", 0, m.start()) + 1:m.start()])
             ]
             if not other:
                 # Preserve module evaluation while dropping an unused default binding.
