@@ -55,9 +55,14 @@ DEFAULT_IMPORT_ID = re.compile(
 
 
 def has_default_export(source: str) -> bool:
+    # Recovered Metro modules may retain CommonJS exports. A default import
+    # from module.exports / exports.* is the CommonJS module value, not an
+    # ESM namespace import; treating it as named-only breaks callable exports.
     if re.search(r'\bexport\s+default\b', source):
         return True
     if re.search(r'\bexport\s*\{[^}]*\bas\s+default\b', source, re.S):
+        return True
+    if re.search(r'\bmodule\.exports\b|\bexports\s*(?:\.[A-Za-z_$][\w$]*|\[)', source):
         return True
     return False
 
@@ -176,6 +181,22 @@ def convert(modules, output: Path):
         source = item["source"]
         deps = set(item["deps"])
 
+        # Restore two decompiler name-collision cases before import analysis.
+        # NativeViewGestureHandler is a named export used as a JSX component.
+        if mid == 2409:
+            source = re.sub(
+                r'(<\\/?)(NativeViewGestureHandler)(?=[\\s/>])',
+                r'\\1\\2.NativeViewGestureHandler',
+                source,
+            )
+        # safeAreaInsets was incorrectly assigned to the imported RN namespace;
+        # it is unused in this recovered function and clobbers the import binding.
+        if mid == 3388:
+            source = source.replace(
+                "({ safeAreaInsets: react_native, detachInactiveScreens } = tabBar);",
+                "({ detachInactiveScreens } = tabBar);",
+            )
+
         # Hermes emits several namespace-style Metro imports as default imports.
         # If the target exports named values only, a true ESM default import would
         # be undefined. Rebind it as a namespace, but only when all references
@@ -244,9 +265,23 @@ def convert(modules, output: Path):
                     r"\b(?:_interopRequireWildcard|module_1)\s*\(\s*$",
                     source[max(0, occurrence_start - 128):occurrence_start],
                 ) is not None
-                if not property_access and not namespace_alias and not default_reexport and not wildcard_wrap:
+                # A named-only module may also be used as a namespace value
+                # (for example passed to a registry, returned, or copied with
+                # Object.assign). That is valid after converting to import * as.
+                # Direct calls/construction and JSX component tags are not.
+                direct_call = re.match(r"\\s*\\(", tail) is not None
+                direct_construct = re.search(r"\\bnew\\s+$", before) is not None
+                jsx_component = re.search(r"<\\/?\\s*$", before) is not None
+                assignment_target = re.match(r"\\s*(?:=|\\+=|-=|\\*=|/=|\\+\\+|--)", tail) is not None
+                if (
+                    not property_access
+                    and not namespace_alias
+                    and not default_reexport
+                    and not wildcard_wrap
+                    and (direct_call or direct_construct or jsx_component or assignment_target)
+                ):
                     context = source[max(0, occurrence_start-180):min(len(source), occurrence_end+220)].replace("\\n", " ")
-                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " from target " + str(target) + " outside namespace property access or wildcard wrapping; offending use=" + repr(context))
+                    raise RuntimeError("module " + str(mid) + " uses named-only default import " + local_name + " as a callable, constructor, JSX component, or assignment target; offending use=" + repr(context))
             namespace_defaults += 1
             return indent + "import * as " + local_name + ' from "' + spec + '" /* ' + str(target) + " */;"
 
