@@ -140,7 +140,7 @@ def convert(modules, output: Path):
                 tail = source[occurrence.end():]
                 property_access = re.match(r"\s*\.", tail) is not None
                 wildcard_wrap = re.match(r"\s*\)", tail) is not None and re.search(
-                    r"\b_interopRequireWildcard\s*\(\s*$",
+                    r"\b(?:_interopRequireWildcard|module_1)\s*\(\s*$",
                     source[max(0, occurrence.start() - 128):occurrence.start()],
                 ) is not None
                 if not property_access and not wildcard_wrap:
