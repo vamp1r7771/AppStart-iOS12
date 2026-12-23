@@ -72,15 +72,23 @@ jobs:
 
             // Recover only a build that has waited 15+ minutes without a runner.
             // Do not restart a job that has already begun executing steps.
-            if (latestBuild?.status === "queued") {
+            if (latestBuild) {
               const ageMinutes = (now - Date.parse(latestBuild.created_at)) / 60000;
-              if (ageMinutes >= 15) {
+              const cancelledAfterQueueWait =
+                latestBuild.status === "completed" &&
+                latestBuild.conclusion === "cancelled" &&
+                (Date.parse(latestBuild.updated_at) - Date.parse(latestBuild.created_at)) / 60000 >= 10;
+              const stillQueuedTooLong =
+                latestBuild.status === "queued" && ageMinutes >= 15;
+
+              if (stillQueuedTooLong || cancelledAfterQueueWait) {
                 const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
                   owner, repo, run_id: latestBuild.id, per_page: 100
                 });
                 const jobs = jobsResponse.data.jobs;
                 const runnerNotAssigned = jobs.length === 0 || jobs.every(job =>
-                  job.status === "queued" && !job.started_at && !job.runner_id
+                  !job.started_at && !job.runner_id &&
+                  (job.status === "queued" || job.status === "completed")
                 );
                 if (runnerNotAssigned) {
                   const retries = builds.filter(run =>
@@ -94,12 +102,14 @@ jobs:
                       run.conclusion === "success"
                     );
                     if (!successfulDecompile) {
-                      await reportOnce(latestBuild, "Queued without a runner for 15+ minutes, but no successful decompile run was found to dispatch a safe retry.");
+                      await reportOnce(latestBuild, "Runner was not assigned before the queue timeout, but no successful decompile run was found to dispatch a safe retry.");
                     } else {
-                      core.warning(`Build #${latestBuild.run_number} has waited ${Math.floor(ageMinutes)} minutes without runner assignment. Cancelling and dispatching retry ${retries + 1}/${maxRetries}.`);
-                      await github.rest.actions.cancelWorkflowRun({
-                        owner, repo, run_id: latestBuild.id
-                      });
+                      core.warning(`Build #${latestBuild.run_number} had no runner for ${Math.floor(ageMinutes)} minutes. Dispatching retry ${retries + 1}/${maxRetries}.`);
+                      if (latestBuild.status === "queued") {
+                        await github.rest.actions.cancelWorkflowRun({
+                          owner, repo, run_id: latestBuild.id
+                        });
+                      }
                       await github.rest.actions.createWorkflowDispatch({
                         owner, repo,
                         workflow_id: buildFile,
@@ -108,10 +118,10 @@ jobs:
                       });
                     }
                   } else {
-                    await reportOnce(latestBuild, `No runner was assigned after 15+ minutes. The automatic retry limit (${maxRetries}) has been reached; no more runs will be created.`);
+                    await reportOnce(latestBuild, `No runner was assigned before the queue timeout. The automatic retry limit (${maxRetries}) has been reached; no more runs will be created.`);
                   }
                 } else {
-                  core.info("Build has a runner or has started executing; queue recovery skipped.");
+                  core.info("Build has a runner or has started executing steps; queue recovery skipped.");
                 }
               }
             }
