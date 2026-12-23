@@ -216,6 +216,15 @@ def convert(modules, output: Path):
                 if before.rstrip().endswith(('require("', "require('")):
                     continue
                 tail = source[occurrence_end:]
+                # Hermes worklet closure serialization can emit a bare
+                # expression statement ("lib;") solely to retain a closure
+                # binding. It has no runtime effect and is not namespace use.
+                bare_expression_statement = (
+                    re.match(r"\s*;", tail) is not None
+                    and re.search(r"(?:^|[;{}])\s*$", before) is not None
+                )
+                if bare_expression_statement:
+                    continue
                 property_access = re.match(r"\s*(?:\.|\)\s*\.)", tail) is not None
                 namespace_alias = (
                     re.search(
