@@ -70,30 +70,32 @@ jobs:
               });
             }
 
-            // Recover only a build that has waited 15+ minutes without a runner.
-            // Do not restart a job that has already begun executing steps.
+            // Recover builds that waited 15+ minutes without a hosted runner.
+            // A matrix build can conclude "failure" even when every job was
+            // cancelled by GitHub because no runner was assigned.
             if (latestBuild) {
               const ageMinutes = (now - Date.parse(latestBuild.created_at)) / 60000;
-              const cancelledAfterQueueWait =
-                latestBuild.status === "completed" &&
-                latestBuild.conclusion === "cancelled" &&
-                (Date.parse(latestBuild.updated_at) - Date.parse(latestBuild.created_at)) / 60000 >= 10;
               const stillQueuedTooLong =
                 latestBuild.status === "queued" && ageMinutes >= 15;
+              const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
+                owner, repo, run_id: latestBuild.id, per_page: 100
+              });
+              const jobs = jobsResponse.data.jobs;
+              // GitHub may populate started_at without assigning a runner.
+              const runnerNotAssigned = jobs.length === 0 || jobs.every(job =>
+                (!job.runner_id || job.runner_id === 0) &&
+                !job.runner_name &&
+                (job.status === "queued" || job.status === "completed")
+              );
+              const cancelledWithoutRunner =
+                latestBuild.status === "completed" &&
+                ["failure", "cancelled"].includes(latestBuild.conclusion) &&
+                jobs.length > 0 &&
+                jobs.every(job => job.conclusion === "cancelled") &&
+                runnerNotAssigned &&
+                (Date.parse(latestBuild.updated_at) - Date.parse(latestBuild.created_at)) / 60000 >= 10;
 
-              if (stillQueuedTooLong || cancelledAfterQueueWait) {
-                const jobsResponse = await github.rest.actions.listJobsForWorkflowRun({
-                  owner, repo, run_id: latestBuild.id, per_page: 100
-                });
-                const jobs = jobsResponse.data.jobs;
-                // GitHub can set started_at when it creates a job even if no
-                // hosted runner was ever assigned. runner_id=0 and an empty
-                // runner_name are the reliable no-runner indicators.
-                const runnerNotAssigned = jobs.length === 0 || jobs.every(job =>
-                  (!job.runner_id || job.runner_id === 0) &&
-                  !job.runner_name &&
-                  (job.status === "queued" || job.status === "completed")
-                );
+              if (stillQueuedTooLong || cancelledWithoutRunner) {
                 if (runnerNotAssigned) {
                   const retries = builds.filter(run =>
                     run.head_sha === latestBuild.head_sha &&
