@@ -273,7 +273,7 @@ jobs:
               raise SystemExit(f"Expected Sentry C++ exception monitor was not found: {cpp}")
           cpp_source = cpp.read_text()
           if "#include <exception>" not in cpp_source:
-              cpp.write_text("#include <exception>\\n" + cpp_source)
+              cpp.write_text("#include <exception>\n" + cpp_source)
               print("Added the required C++ <exception> header to SentryCrash.")
           else:
               print("SentryCrash C++ <exception> header already present.")
