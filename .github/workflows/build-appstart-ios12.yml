@@ -244,6 +244,26 @@ jobs:
           ruby -c ios/Podfile
           cd ios
           RCT_NEW_ARCH_ENABLED=0 CURRENT_ARCH=arm64 pod install --repo-update
+          # Sentry 8.x declares vector<const T>, rejected by the libc++ shipped with Xcode 26.
+          # Container constness is not valid for std::vector elements; preserve the value type.
+          python3 - <<'PY'
+          from pathlib import Path
+
+          header = Path("Pods/Sentry/Sources/Sentry/include/SentryThreadMetadataCache.hpp")
+          if not header.is_file():
+              raise SystemExit(f"Expected Sentry header was not found: {header}")
+          source = header.read_text()
+          old = "std::vector<const ThreadHandleMetadataPair>"
+          new = "std::vector<ThreadHandleMetadataPair>"
+          count = source.count(old)
+          if count == 0 and new in source:
+              print("Sentry vector const-element compatibility patch already present.")
+          elif count == 1:
+              header.write_text(source.replace(old, new))
+              print("Patched Sentry ThreadMetadataCache vector element type.")
+          else:
+              raise SystemExit(f"Expected exactly one Sentry vector declaration, found {count}")
+          PY
           cd ..
 
       - name: Build AppStart JavaScript bundle with the legacy Hermes compiler
