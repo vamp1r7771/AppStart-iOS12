@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/build-appstart-ios12.yml"
+      - "scripts/patch-reanimated-js-fallback.py"
   workflow_run:
     workflows: ["Decompile AppStart Hermes bundle"]
     types: [completed]
