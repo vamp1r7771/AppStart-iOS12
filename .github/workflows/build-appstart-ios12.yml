@@ -259,6 +259,8 @@ jobs:
           if count == 0 and new in source:
               print("Sentry vector const-element compatibility patch already present.")
           elif count == 1:
+              import os, stat
+              header.chmod(header.stat().st_mode | stat.S_IWUSR)
               header.write_text(source.replace(old, new))
               print("Patched Sentry ThreadMetadataCache vector element type.")
           else:
