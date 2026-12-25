@@ -279,6 +279,20 @@ jobs:
               print("Added the required C++ <exception> header to SentryCrash.")
           else:
               print("SentryCrash C++ <exception> header already present.")
+
+          # Xcode 16.4 SDK no longer exposes ucontext64_t transitively.
+          context = Path("Pods/Sentry/Sources/SentryCrash/Recording/Tools/SentryCrashMachineContext.c")
+          if not context.is_file():
+              raise SystemExit(f"Expected Sentry machine-context source was not found: {context}")
+          context_source = context.read_text()
+          context_include = "#include <sys/_types/_ucontext64.h>"
+          if context_include not in context_source:
+              import stat
+              context.chmod(context.stat().st_mode | stat.S_IWUSR)
+              context.write_text(context_include + "\n" + context_source)
+              print("Added explicit ucontext64_t SDK header to SentryCrash.")
+          else:
+              print("SentryCrash ucontext64_t SDK header already present.")
           PY
           cd ..
 
