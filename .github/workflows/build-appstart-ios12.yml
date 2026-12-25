@@ -265,6 +265,18 @@ jobs:
               print("Patched Sentry ThreadMetadataCache vector element type.")
           else:
               raise SystemExit(f"Expected exactly one Sentry vector declaration, found {count}")
+
+          # SentryCrash uses std::terminate_handler and std::set_terminate;
+          # include the standard declaration explicitly for current libc++.
+          cpp = Path("Pods/Sentry/Sources/SentryCrash/Recording/Monitors/SentryCrashMonitor_CPPException.cpp")
+          if not cpp.is_file():
+              raise SystemExit(f"Expected Sentry C++ exception monitor was not found: {cpp}")
+          cpp_source = cpp.read_text()
+          if "#include <exception>" not in cpp_source:
+              cpp.write_text("#include <exception>\\n" + cpp_source)
+              print("Added the required C++ <exception> header to SentryCrash.")
+          else:
+              print("SentryCrash C++ <exception> header already present.")
           PY
           cd ..
 
