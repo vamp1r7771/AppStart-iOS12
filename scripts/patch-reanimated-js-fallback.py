@@ -72,7 +72,21 @@ def main() -> None:
     )
     path.write_text(source)
 
+    # The recovered Reanimated initializer lost four closure bindings during
+    # Hermes decompilation. In the JS-thread fallback scheduleOnUI executes
+    # this initializer immediately, so undefined bindings crash app startup.
+    path = root / "1709_initializers.js"
+    source = path.read_text()
+    source = replace_once(
+        source,
+        "  let SHOULD_BE_USE_WEB;\n  let setupCallGuard;\n  let setupConsole;\n  let setupRequestAnimationFrame;",
+        "  let SHOULD_BE_USE_WEB = shouldBeUseWebResult;\n  let setupCallGuard = tmp12;\n  let setupConsole = tmp13;\n  let setupRequestAnimationFrame = closure_17;",
+        "Reanimated startup closure bindings",
+    )
+    path.write_text(source)
+
     print("Patched Reanimated 3.19.5 to use JS-thread fallback.")
+    print("Restored Reanimated initializer closure bindings required at app startup.")
     print("Animations and worklets are degraded; native JSI features are unavailable.")
 
 
