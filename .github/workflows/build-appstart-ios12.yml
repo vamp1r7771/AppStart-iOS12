@@ -64,6 +64,7 @@ jobs:
           export NODE_PATH="$GITHUB_WORKSPACE/tools/typescript/node_modules"
           # Normalize strict-mode reserved parameters before Metro consumes recovered modules.
           node scripts/repair-decompiler-syntax.cjs input/modules-js-fallback
+          node scripts/patch-headers-class-module.cjs input/modules-js-fallback
           node scripts/patch-async-closure-assignments.cjs input/modules-js-fallback
           node scripts/patch-storeutils-wrapper.cjs input/modules-js-fallback
           node scripts/patch-react-native-module-lookups.cjs input/modules-js-fallback
