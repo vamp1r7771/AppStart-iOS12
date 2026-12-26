@@ -6,6 +6,7 @@ on:
     paths:
       - ".github/workflows/build-appstart-ios12.yml"
       - "scripts/patch-reanimated-js-fallback.py"
+      - "scripts/prepare-legacy-metro-modules.py"
   workflow_run:
     workflows: ["Decompile AppStart Hermes bundle"]
     types: [completed]
