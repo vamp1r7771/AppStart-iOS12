@@ -7,7 +7,7 @@ const path = require("path");
 const root = path.resolve(process.argv[2] || "input/modules-js-fallback");
 const candidates = fs.readdirSync(root).filter(name => name.endsWith(".js")).map(name => path.join(root, name)).filter(file => {
   const source = fs.readFileSync(file, "utf8");
-  const lines = source.split(/\\r?\\n/).map(line => line.trim());
+  const lines = source.split(String.fromCharCode(10)).map(line => line.trim());
   return lines.includes("// Module ID: 9") && lines.includes("// Name: _typeof");
 });
 if (candidates.length !== 1) throw new Error("Expected exactly one recovered _typeof module (ID 9), found " + candidates.length);
