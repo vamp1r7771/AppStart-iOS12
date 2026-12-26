@@ -40,7 +40,7 @@ const verify = fs.readFileSync(file, "utf8");
 if (!verify.includes("APPSTART_IOS12_SAFE_TYPEOF") || !verify.includes("typeof value === \"symbol\"")) {
   throw new Error("Recovered _typeof compatibility patch verification failed.");
 }
-console.log("Patched and verified recovered module_9.js (_typeof).")\n
+console.log("Patched and verified recovered module_9.js (_typeof).");
 // The recovered toPropertyKey module incorrectly dereferences .default on
 // an import that Metro already resolves to the default-exported function.
 // This is the exact expression mapped to Hermes crash offset 150481.
@@ -60,7 +60,7 @@ if (keySource.includes("APPSTART_IOS12_DIRECT_TYPEOF_CALL")) {
   const count = keySource.split(badCall).length - 1;
   if (count !== 1) throw new Error("Expected exactly one obj.default(tmp) call in module_7, found " + count);
   keySource = keySource.replace(badCall, "obj(tmp)");
-  keySource = keySource.replace("// Module ID: 7", "// Module ID: 7\\n// APPSTART_IOS12_DIRECT_TYPEOF_CALL");
+  keySource = keySource.replace("// Module ID: 7", "// Module ID: 7\n// APPSTART_IOS12_DIRECT_TYPEOF_CALL");
   fs.writeFileSync(keyFile, keySource, "utf8");
   const verifyKey = fs.readFileSync(keyFile, "utf8");
   if (!verifyKey.includes("APPSTART_IOS12_DIRECT_TYPEOF_CALL") || !verifyKey.includes("obj(tmp)") || verifyKey.includes(badCall)) {
