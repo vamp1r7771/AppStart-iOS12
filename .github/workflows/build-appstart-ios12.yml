@@ -304,6 +304,8 @@ jobs:
         run: |
           set -euo pipefail
           cd AppStartLegacy
+          # Patch the npm-installed Babel helper identified by the iPhone 5s crash source map.
+          node ../scripts/patch-babel-to-primitive.cjs
           npx react-native bundle \
             --entry-file appstart-source/appstart-entry.js \
             --platform ios \
