@@ -52,7 +52,7 @@ const keyCandidates = fs.readdirSync(root).filter(name => name.endsWith(".js")).
 if (keyCandidates.length !== 1) throw new Error("Expected exactly one recovered toPropertyKey module (ID 7), found " + keyCandidates.length);
 const keyFile = keyCandidates[0];
 let keySource = fs.readFileSync(keyFile, "utf8");
-if (!/import\s+_typeof\s+from\s+["'](?:\.\/)?module_9["']/.test(keySource)) throw new Error("Unexpected module_7 _typeof import; refusing an unverified rewrite.");
+if (!/import\s+_typeof\s+from\s+["'](?:\.\/)?module_9(?:\.js)?["']/.test(keySource)) throw new Error("Unexpected module_7 _typeof import; refusing an unverified rewrite.");
 if (keySource.includes("APPSTART_IOS12_DIRECT_TYPEOF_CALL")) {
   console.log("Recovered toPropertyKey direct-call patch already present.");
 } else {
