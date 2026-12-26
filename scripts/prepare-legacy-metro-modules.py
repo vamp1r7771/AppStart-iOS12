@@ -435,7 +435,47 @@ def convert(modules, output: Path):
             dynamic_calls.append(file.name + ":" + str(line))
     if dynamic_calls:
         raise RuntimeError("dynamic require() calls cannot be bundled by Metro: " + repr(dynamic_calls[:100]))
-    (output / "appstart-entry.js").write_text('import "./module_0";\n', encoding="utf-8")
+    # Hermes on the iOS 12 target lacks several Object static methods used by
+    # the recovered application graph. This module must execute before module_0,
+    # because MobX calls Object.entries during module initialization.
+    polyfills = """// ES2017/ES2022 Object static-method compatibility for legacy Hermes.
+if (!Object.entries) {
+  Object.entries = function (value) {
+    if (value == null) throw new TypeError("Cannot convert undefined or null to object");
+    var object = Object(value);
+    return Object.keys(object).map(function (key) { return [key, object[key]]; });
+  };
+}
+if (!Object.values) {
+  Object.values = function (value) {
+    if (value == null) throw new TypeError("Cannot convert undefined or null to object");
+    var object = Object(value);
+    return Object.keys(object).map(function (key) { return object[key]; });
+  };
+}
+if (!Object.fromEntries) {
+  Object.fromEntries = function (iterable) {
+    var result = {};
+    for (var pair of iterable) {
+      if (pair == null) throw new TypeError("Iterator value is not an entry object");
+      Object.defineProperty(result, pair[0], {
+        value: pair[1], enumerable: true, configurable: true, writable: true
+      });
+    }
+    return result;
+  };
+}
+if (!Object.hasOwn) {
+  Object.hasOwn = function (object, property) {
+    return Object.prototype.hasOwnProperty.call(Object(object), property);
+  };
+}
+"""
+    (output / "appstart-polyfills.js").write_text(polyfills, encoding="utf-8")
+    (output / "appstart-entry.js").write_text(
+        'import "./appstart-polyfills";\\nimport "./module_0";\\n',
+        encoding="utf-8",
+    )
     print("Recovered modules: " + str(len(modules)))
     print("Static imports mapped: " + str(import_count))
     print("Literal Metro requires mapped: " + str(require_count))
