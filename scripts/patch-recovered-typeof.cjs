@@ -5,8 +5,12 @@ const fs = require("fs");
 const path = require("path");
 
 const root = path.resolve(process.argv[2] || "input/modules-js-fallback");
-const file = path.join(root, "module_9.js");
-if (!fs.existsSync(file)) throw new Error("Recovered module_9.js (_typeof) was not found: " + file);
+const candidates = fs.readdirSync(root).filter(name => name.endsWith(".js")).map(name => path.join(root, name)).filter(file => {
+  const source = fs.readFileSync(file, "utf8");
+  return /^\\/\\/ Module ID: 9\\s*$/m.test(source) && /^\\/\\/ Name: _typeof\\s*$/m.test(source);
+});
+if (candidates.length !== 1) throw new Error("Expected exactly one recovered _typeof module (ID 9), found " + candidates.length);
+const file = candidates[0];
 
 const current = fs.readFileSync(file, "utf8");
 if (current.includes("APPSTART_IOS12_SAFE_TYPEOF")) {
