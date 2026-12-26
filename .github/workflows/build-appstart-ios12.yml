@@ -394,6 +394,17 @@ jobs:
               if key in original:
                   target[key] = original[key]
 
+          # Preserve the original app-icon declarations as well as Assets.car.
+          # Without these keys iOS installs the app without its home-screen icon.
+          icon_keys = [key for key in original if key.startswith("CFBundleIcon")]
+          if not icon_keys:
+              raise SystemExit("Original AppStart Info.plist has no CFBundleIcon* metadata")
+          for key in icon_keys:
+              target[key] = original[key]
+          if "CFBundleIcons" not in target and "CFBundleIconFiles" not in target:
+              raise SystemExit("App icon metadata was not restored into the built Info.plist")
+          print("Restored app icon metadata: " + ", ".join(sorted(icon_keys)))
+
           target["CFBundleIdentifier"] = "com.appstart.ios"
           target["CFBundleDisplayName"] = "AppStart"
           target["CFBundleShortVersionString"] = "1.31"
