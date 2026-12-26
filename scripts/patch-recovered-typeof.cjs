@@ -28,7 +28,7 @@ const replacement = [
   "",
   "export default _typeof;",
   ""
-].join("\\n");
+].join("\n");
 
 fs.writeFileSync(file, replacement, "utf8");
 const verify = fs.readFileSync(file, "utf8");
