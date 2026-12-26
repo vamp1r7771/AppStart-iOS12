@@ -170,6 +170,41 @@ def namespace_import_references(modules):
 
 
 def convert(modules, output: Path):
+    # The recovered Babel toPrimitive helper (module 8) was corrupted by Hermes
+    # decompilation: it referenced an undefined tmp2.call and returned the
+    # String constructor instead of converting the value. This is the exact
+    # startup crash seen in the device log:
+    # toPrimitive -> toPropertyKey -> _defineProperties -> _createClass.
+    primitive = modules[8]
+    if primitive["name"] != "toPrimitive" or "// Module ID: 8" not in primitive["source"]:
+        raise RuntimeError("module 8 is not the expected toPrimitive helper")
+    primitive_source = """// Module ID: 8
+// Function ID: 220
+// Name: toPrimitive
+// Dependencies: []
+export default function toPrimitive(input, hint) {
+  if ((typeof input !== "object" && typeof input !== "function") || input === null) {
+    return input;
+  }
+  const exoticToPrimitive =
+    typeof Symbol !== "undefined" && Symbol.toPrimitive
+      ? input[Symbol.toPrimitive]
+      : undefined;
+  if (exoticToPrimitive !== undefined && exoticToPrimitive !== null) {
+    const result = exoticToPrimitive.call(input, hint || "default");
+    if ((typeof result !== "object" && typeof result !== "function") || result === null) {
+      return result;
+    }
+    throw new TypeError("@@toPrimitive must return a primitive value.");
+  }
+  return hint === "string" ? String(input) : Number(input);
+}
+"""
+    primitive["source"] = primitive_source
+    primitive["deps"] = []
+    primitive["file"].write_text(primitive_source, encoding="utf-8")
+    print("Replaced corrupted Babel toPrimitive helper (module 8).")
+
     # Normalize two decompiler binding collisions before TypeScript resolves imports.
     source = modules[2409]["source"].replace(
         'import NativeViewGestureHandler from "NativeViewGestureHandler" /* 2410 */;',
