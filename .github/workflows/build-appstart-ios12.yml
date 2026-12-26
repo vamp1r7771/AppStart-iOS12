@@ -8,6 +8,7 @@ on:
       - "scripts/patch-reanimated-js-fallback.py"
       - "scripts/prepare-legacy-metro-modules.py"
       - "scripts/patch-babel-to-primitive.cjs"
+      - "scripts/patch-recovered-typeof.cjs"
   workflow_run:
     workflows: ["Decompile AppStart Hermes bundle"]
     types: [completed]
@@ -109,6 +110,7 @@ jobs:
           node --input-type=module --check < input/modules-js-fallback/module_3447.js
           node scripts/check-recovered-js-repair-contracts.cjs input/modules-js-fallback
           node scripts/repair-decompiler-syntax.cjs input/modules-js-fallback
+          node scripts/patch-recovered-typeof.cjs input/modules-js-fallback
           python3 scripts/prepare-legacy-metro-modules.py input/modules-js-fallback input/modules-metro
           test -s input/modules-metro/appstart-entry.js
           du -sh input/modules-metro
