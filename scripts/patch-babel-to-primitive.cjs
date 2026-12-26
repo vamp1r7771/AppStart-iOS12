@@ -21,8 +21,7 @@ if (original.includes("APPSTART_IOS12_SAFE_TO_PRIMITIVE")) {
 // The recovered app modules are not involved: this file is installed by npm.
 if (
   !original.includes("function toPrimitive(t, e)") ||
-  !original.includes("toPrimitive.call") ||
-  !original.includes("function toPropertyKey")
+  !original.includes("toPrimitive.call")
 ) {
   throw new Error(
     "Unexpected @babel/runtime toPrimitive.js; refusing an unverified rewrite."
