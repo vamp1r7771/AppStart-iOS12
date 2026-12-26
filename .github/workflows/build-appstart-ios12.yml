@@ -333,6 +333,9 @@ jobs:
           NODE_OPTIONS: '--openssl-legacy-provider'
           RCT_NEW_ARCH_ENABLED: '0'
           ENTRY_FILE: appstart-source/appstart-entry.js
+          # Preserve the composed Metro/Hermes source map to map the iPhone crash stack
+          # (e.g. toPrimitive@5084:31) back to the recovered module and exact source line.
+          SOURCEMAP_FILE: ${{ github.workspace }}/AppStartLegacy/main.jsbundle.map
         run: |
           set -euo pipefail
           cd AppStartLegacy/ios
@@ -352,6 +355,8 @@ jobs:
             INFOPLIST_KEY_CFBundleDisplayName=AppStart \
             CODE_SIGNING_ALLOWED=NO \
             build | tee ../xcodebuild.log
+          test -s ../main.jsbundle.map
+          echo "Hermes/Metro source map saved: $(du -h ../main.jsbundle.map | cut -f1)"
 
       - name: Restore app resources, merge iOS metadata, and package IPA
         run: |
@@ -442,6 +447,7 @@ jobs:
           name: AppStart-1.31-iOS12-arm64
           path: |
             AppStartLegacy/metro-bundle.log
+            AppStartLegacy/main.jsbundle.map
             AppStartLegacy/xcodebuild.log
             AppStartLegacy/binary-type.txt
             AppStartLegacy/lipo-info.txt
