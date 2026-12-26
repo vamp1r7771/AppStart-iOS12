@@ -473,7 +473,7 @@ if (!Object.hasOwn) {
 """
     (output / "appstart-polyfills.js").write_text(polyfills, encoding="utf-8")
     (output / "appstart-entry.js").write_text(
-        'import "./appstart-polyfills";\\nimport "./module_0";\\n',
+        'import "./appstart-polyfills";\nimport "./module_0";\n',
         encoding="utf-8",
     )
     print("Recovered modules: " + str(len(modules)))
